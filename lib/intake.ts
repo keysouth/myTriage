@@ -45,13 +45,25 @@ export interface MessageRow {
   raw_body: string;
   received_at: Date;
   job_status: string | null;
+  type: string | null;
+  urgency: string | null;
+  reason: string | null;
+  review: string[] | null;
+  contact_name: string | null;
+  problem: string | null;
+  prompt_version: string | null;
+  model: string | null;
 }
 
 export async function recentMessages(db: Db, limit = 50): Promise<MessageRow[]> {
   return db.query<MessageRow>(
-    `select m.id, m.source, m.raw_body, m.received_at, j.status as job_status
+    `select m.id, m.source, m.raw_body, m.received_at, j.status as job_status,
+            l.type, l.urgency, l.reason, l.review, l.contact_name, l.problem, l.prompt_version, l.model
        from messages m
        left join jobs j on j.message_id = m.id and j.kind = 'process'
+       left join lateral (
+         select * from labels where message_id = m.id order by created_at desc, id desc limit 1
+       ) l on true
       order by m.received_at desc
       limit $1`,
     [limit],

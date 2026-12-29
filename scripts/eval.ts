@@ -1,8 +1,8 @@
 // Accuracy test: labels the test messages with the real AI and scores them against Ray's labels.
 // Usage: npm run eval            (the 10 tuning messages)
 //        npm run eval -- held_back_v3   (the newest held-back messages: only for the final score)
-import { readFile, writeFile, mkdir } from "node:fs/promises";
-import { score, type ExpectedLabel, type PredictedLabel } from "../lib/accuracy.ts";
+import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+import { canShip, score, type ExpectedLabel, type PredictedLabel, type Score } from "../lib/accuracy.ts";
 import { DEFAULT_OPENAI_MODEL, openAIProvider } from "../lib/ai/openai.ts";
 import { labelMessage } from "../lib/labeler.ts";
 import { PROMPT_VERSION } from "../lib/prompt.ts";
@@ -38,6 +38,18 @@ console.log(`False alarms: ${s.falseAlarms.length}${s.falseAlarms.length ? ` (${
 console.log(`Type accuracy: ${(s.typeAccuracy * 100).toFixed(0)}%`);
 console.log(s.passed ? "PASSED" : `FAILED: ${s.failures.join("; ")}`);
 
-await mkdir(new URL("../eval/runs/", import.meta.url), { recursive: true });
+// Compare with the last run on the same set: a change ships only if no urgent message
+// is missed and type accuracy doesn't drop.
+const runsDir = new URL("../eval/runs/", import.meta.url);
+await mkdir(runsDir, { recursive: true });
+const last = (await readdir(runsDir)).filter((f) => f.endsWith(`-${set}.json`)).sort().at(-1);
+if (last) {
+  const prev = JSON.parse(await readFile(new URL(last, runsDir), "utf8")) as { promptVersion: string; model: string; score: Score };
+  const verdict = canShip(prev.score, s);
+  console.log(
+    `Compared with the last run (${prev.promptVersion}, ${prev.model}, type ${(prev.score.typeAccuracy * 100).toFixed(0)}%): ` +
+      (verdict.ships ? "OK to ship" : `do not ship: ${verdict.reasons.join("; ")}`),
+  );
+}
 const file = new URL(`../eval/runs/${new Date().toISOString().replace(/[:.]/g, "-")}-${set}.json`, import.meta.url);
 await writeFile(file, JSON.stringify({ set, promptVersion: PROMPT_VERSION, model: provider.model, score: s, results: results.map(({ m, d }) => ({ id: m.id, ...d })) }, null, 2));

@@ -1,0 +1,13 @@
+import { openAIProvider } from "./openai.ts";
+import type { LabelProvider } from "./provider.ts";
+
+/**
+ * The provider the app uses, or null when the AI is switched off (AI_ENABLED=off) or
+ * has no key. With null, the safety rules label messages alone and send them to review.
+ */
+export function labelProvider(): LabelProvider | null {
+  if (process.env.AI_ENABLED === "off") return null;
+  const apiKey = process.env.OPENAI_API_KEY;
+  if (!apiKey) return null;
+  return openAIProvider({ apiKey, model: process.env.OPENAI_MODEL });
+}

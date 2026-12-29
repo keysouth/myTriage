@@ -21,7 +21,7 @@ export default async function Home() {
         <table style={{ width: "100%", borderCollapse: "collapse" }}>
           <thead>
             <tr style={{ textAlign: "left" }}>
-              <th>Received</th><th>Source</th><th>Message</th><th>Status</th>
+              <th>Received</th><th>Source</th><th>Message</th><th>Label</th><th>Status</th>
             </tr>
           </thead>
           <tbody>
@@ -30,6 +30,19 @@ export default async function Home() {
                 <td>{new Date(r.received_at).toLocaleString()}</td>
                 <td>{r.source}</td>
                 <td><code style={{ whiteSpace: "pre-wrap", wordBreak: "break-word" }}>{r.raw_body}</code></td>
+                <td>
+                  {r.urgency ? (
+                    <>
+                      <strong style={{ color: r.urgency === "Urgent" ? "#b00020" : undefined }}>
+                        {r.type ?? "Unlabeled"} · {r.urgency}
+                      </strong>
+                      <div>{r.reason}</div>
+                      {r.contact_name || r.problem ? <div><em>{[r.contact_name, r.problem].filter(Boolean).join(": ")}</em></div> : null}
+                      {r.review?.length ? <div>Review: {r.review.join(", ")}</div> : null}
+                      <small>{r.prompt_version} · {r.model ?? "no AI"}</small>
+                    </>
+                  ) : "-"}
+                </td>
                 <td>{r.job_status ?? "-"}</td>
               </tr>
             ))}

@@ -8,7 +8,43 @@ const aiAnswer = z.object({
   type: z.enum(TYPES),
   urgency: z.enum(URGENCIES),
   reason: z.string().trim().min(1).max(400),
+  name: z.string().nullable(),
+  phone: z.string().nullable(),
+  address: z.string().nullable(),
+  problem: z.string().nullable(),
 });
+
+export interface Contact {
+  name: string | null;
+  phone: string | null;
+  address: string | null;
+  problem: string | null;
+}
+
+const NO_CONTACT: Contact = { name: null, phone: null, address: null, problem: null };
+const squash = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
+/**
+ * Code checks the AI's contact details (Req2-R4: "never guessed"). Name, phone and
+ * address must appear in the message as written; a phone must have 7 to 15 digits.
+ * Anything that fails is left blank.
+ */
+export function checkContact(c: Contact, text: string): Contact {
+  const hay = ` ${squash(text)} `;
+  const found = (v: string | null) => {
+    const t = v?.trim();
+    return t && squash(t) && hay.includes(` ${squash(t)} `) ? t : null;
+  };
+  const phone = found(c.phone);
+  const digits = phone?.replace(/\D/g, "") ?? "";
+  const problem = c.problem?.trim().slice(0, 300) || null;
+  return {
+    name: found(c.name),
+    phone: digits.length >= 7 && digits.length <= 15 ? phone : null,
+    address: found(c.address),
+    problem,
+  };
+}
 
 export type ReviewReason = "other" | "disagrees_with_safety_rules" | "invalid_result" | "ai_unavailable";
 
@@ -21,6 +57,8 @@ export interface Decision {
   review: ReviewReason[];
   /** What the AI said before the safety rules, kept for the accuracy test and audits. */
   ai: { type: MessageType; urgency: Urgency } | null;
+  /** Pulled from the message text by the AI and checked by code. Blank when not found. */
+  contact: Contact;
   promptVersion: string;
   model: string | null;
   error?: string;
@@ -42,7 +80,7 @@ export async function labelMessage(
     type: null,
     urgency: safetyUrgent ? "Urgent" : "Non-urgent",
     reason: safetyUrgent ? `Safety rule: ${safetyNote}.` : "Not labeled by the AI.",
-    safety, review: [review], ai: null, promptVersion: PROMPT_VERSION,
+    safety, review: [review], ai: null, contact: NO_CONTACT, promptVersion: PROMPT_VERSION,
     model: provider?.model ?? null, error,
   });
 
@@ -72,6 +110,7 @@ export async function labelMessage(
     urgency: safetyUrgent ? "Urgent" : ai.urgency,
     reason: safetyUrgent && ai.urgency !== "Urgent" ? `Safety rule: ${safetyNote}. AI said: ${ai.reason}` : ai.reason,
     safety, review, ai: { type: ai.type, urgency: ai.urgency },
+    contact: checkContact(ai, `${input.subject ?? ""}\n${input.message}`),
     promptVersion: PROMPT_VERSION, model: provider.model,
   };
 }

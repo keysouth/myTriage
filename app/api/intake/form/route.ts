@@ -1,7 +1,9 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
+import { labelProvider } from "@/lib/ai";
 import { db } from "@/lib/db";
 import { saveAndQueue } from "@/lib/intake";
 import { formSubmission, MAX_FORM_BYTES } from "@/lib/form";
+import { runJobs } from "@/lib/worker";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -37,5 +39,14 @@ export async function POST(req: Request) {
     rawBody: raw,
     contentType,
   });
+  if (!result.duplicate) {
+    // Label it right after the reply is sent (Req2-R1: within a minute). If this is lost,
+    // the job stays queued and /api/jobs/run picks it up.
+    after(() =>
+      runJobs(db(), labelProvider(), { messageId: result.id, limit: 1 }).catch((e) =>
+        console.error("labeling after intake failed", e),
+      ),
+    );
+  }
   return NextResponse.json(result, { status: result.duplicate ? 200 : 202 });
 }

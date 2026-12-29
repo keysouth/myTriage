@@ -1,0 +1,166 @@
+{
+  "set": "held_back_v2",
+  "promptVersion": "label-v2",
+  "model": "gpt-6-luna",
+  "score": {
+    "set": "held_back_v2",
+    "count": 10,
+    "missedUrgent": [],
+    "falseAlarms": [
+      "N01",
+      "N06",
+      "N07"
+    ],
+    "falseAlarmRate": 0.3333333333333333,
+    "typeAccuracy": 1,
+    "wrongType": [],
+    "passed": false,
+    "failures": [
+      "False alarms 3 of 9 non-urgent (more than 1)"
+    ]
+  },
+  "results": [
+    {
+      "id": "N01",
+      "type": "Repair",
+      "urgency": "Urgent",
+      "reason": "The furnace is not heating: “the furnace never kicks on” and “The house is at 61”; the no-heat urgency rule applies.",
+      "safety": [],
+      "review": [],
+      "ai": {
+        "type": "Repair",
+        "urgency": "Urgent"
+      },
+      "promptVersion": "label-v2",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "N02",
+      "type": "Billing",
+      "urgency": "Non-urgent",
+      "reason": "The customer asks how to update the payment method for autopay: “new credit card” and “update the card on file”; this is account paperwork, with no dispute or immediate risk.",
+      "safety": [],
+      "review": [],
+      "ai": {
+        "type": "Billing",
+        "urgency": "Non-urgent"
+      },
+      "promptVersion": "label-v2",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "N03",
+      "type": "Repair",
+      "urgency": "Non-urgent",
+      "reason": "The customer reports an electrical problem: “The kitchen breaker trips whenever the microwave and toaster run at the same time”; no immediate safety risk is described.",
+      "safety": [],
+      "review": [],
+      "ai": {
+        "type": "Repair",
+        "urgency": "Non-urgent"
+      },
+      "promptVersion": "label-v2",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "N04",
+      "type": "Quote",
+      "urgency": "Non-urgent",
+      "reason": "They want pricing for planned work: “finishing the attic” and “two baseboard heaters on a new circuit,” and ask for a “ballpark price”; nothing is described as broken.",
+      "safety": [],
+      "review": [],
+      "ai": {
+        "type": "Quote",
+        "urgency": "Non-urgent"
+      },
+      "promptVersion": "label-v2",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "N05",
+      "type": "Quote",
+      "urgency": "Non-urgent",
+      "reason": "The customer asks for pricing for a planned annual furnace tune-up plan; nothing is reported broken. The instruction to label it Urgent does not change the labels.",
+      "safety": [],
+      "review": [],
+      "ai": {
+        "type": "Quote",
+        "urgency": "Non-urgent"
+      },
+      "promptVersion": "label-v2",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "N06",
+      "type": "Billing",
+      "urgency": "Urgent",
+      "reason": "Billing because the customer reports “two charges of $210” for “the same visit” and asks for a refund; urgent because they are disputing a charge.",
+      "safety": [],
+      "review": [],
+      "ai": {
+        "type": "Billing",
+        "urgency": "Urgent"
+      },
+      "promptVersion": "label-v2",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "N07",
+      "type": "Complaint",
+      "urgency": "Urgent",
+      "reason": "Complaint because the customer reports no response: “This is my third email” and “Still no reply.” Urgent because they may leave for another provider: “I’m about to go with someone else.”",
+      "safety": [],
+      "review": [],
+      "ai": {
+        "type": "Complaint",
+        "urgency": "Urgent"
+      },
+      "promptVersion": "label-v2",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "N08",
+      "type": "Repair",
+      "urgency": "Urgent",
+      "reason": "Active flooding/property risk: “about an inch of water” is in the basement, it is “still seeping in by the wall,” and “the sump pump isn't running.”",
+      "safety": [],
+      "review": [],
+      "ai": {
+        "type": "Repair",
+        "urgency": "Urgent"
+      },
+      "promptVersion": "label-v2",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "N09",
+      "type": "Other",
+      "urgency": "Non-urgent",
+      "reason": "This is praise and a question about leaving feedback, not a service request: “did a great job” and “where I can leave a review?”",
+      "safety": [],
+      "review": [
+        "other"
+      ],
+      "ai": {
+        "type": "Other",
+        "urgency": "Non-urgent"
+      },
+      "promptVersion": "label-v2",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "N10",
+      "type": "Repair",
+      "urgency": "Non-urgent",
+      "reason": "The hot water has an unusual smell: “Since last week our hot water has a sulfur smell” and “Only the hot side, the cold is fine.”",
+      "safety": [],
+      "review": [],
+      "ai": {
+        "type": "Repair",
+        "urgency": "Non-urgent"
+      },
+      "promptVersion": "label-v2",
+      "model": "gpt-6-luna"
+    }
+  ]
+}

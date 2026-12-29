@@ -9,7 +9,8 @@
     "start": "next start",
     "migrate": "node --env-file-if-exists=.env --experimental-strip-types scripts/migrate.ts",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "eval": "node --env-file-if-exists=.env --experimental-strip-types --no-warnings scripts/eval.ts"
   },
   "dependencies": {
     "next": "^16.5.3",

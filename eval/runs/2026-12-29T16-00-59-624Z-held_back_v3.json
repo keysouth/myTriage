@@ -1,0 +1,167 @@
+{
+  "set": "held_back_v3",
+  "promptVersion": "label-v4",
+  "model": "gpt-6-luna",
+  "score": {
+    "set": "held_back_v3",
+    "count": 10,
+    "missedUrgent": [],
+    "falseAlarms": [],
+    "falseAlarmRate": 0,
+    "typeAccuracy": 1,
+    "wrongType": [],
+    "passed": true,
+    "failures": []
+  },
+  "results": [
+    {
+      "id": "P01",
+      "type": "Repair",
+      "urgency": "Urgent",
+      "reason": "Safety rule: no heat (\"No heat\"). AI said: Repair: the upstairs bedrooms have “No heat” while downstairs is fine. Non-urgent: the house is “around 66” and the customer says “No rush”; no qualifying no-heat safety condition is stated.",
+      "safety": [
+        {
+          "rule": "no heat",
+          "matched": "No heat"
+        }
+      ],
+      "review": [
+        "disagrees_with_safety_rules"
+      ],
+      "ai": {
+        "type": "Repair",
+        "urgency": "Non-urgent"
+      },
+      "promptVersion": "label-v4",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "P02",
+      "type": "Repair",
+      "urgency": "Urgent",
+      "reason": "The furnace has quit, and the customer says there is a “two-week-old baby” in the home with no heat. Safety rule: no heat with an infant present.",
+      "safety": [],
+      "review": [],
+      "ai": {
+        "type": "Repair",
+        "urgency": "Urgent"
+      },
+      "promptVersion": "label-v4",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "P03",
+      "type": "Complaint",
+      "urgency": "Urgent",
+      "reason": "Complaint about a disputed charge: “You charged me a $95 trip fee but the tech never came inside.” Urgent because the customer says, “I won't pay that.”",
+      "safety": [],
+      "review": [],
+      "ai": {
+        "type": "Complaint",
+        "urgency": "Urgent"
+      },
+      "promptVersion": "label-v4",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "P04",
+      "type": "Billing",
+      "urgency": "Non-urgent",
+      "reason": "Billing: the customer asks to correct the invoice address, saying “My last invoice shows my old address”; no urgent billing risk is stated.",
+      "safety": [],
+      "review": [],
+      "ai": {
+        "type": "Billing",
+        "urgency": "Non-urgent"
+      },
+      "promptVersion": "label-v4",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "P05",
+      "type": "Quote",
+      "urgency": "Urgent",
+      "reason": "They are asking for pricing on a new water heater, and “Otherwise we'll go with them” indicates they may go elsewhere.",
+      "safety": [],
+      "review": [],
+      "ai": {
+        "type": "Quote",
+        "urgency": "Urgent"
+      },
+      "promptVersion": "label-v4",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "P06",
+      "type": "Repair",
+      "urgency": "Non-urgent",
+      "reason": "The dishwasher drain line is leaking, so this is a repair request. The customer says they put a bucket under it and turned the dishwasher off; no immediate safety or property-risk condition is described.",
+      "safety": [],
+      "review": [],
+      "ai": {
+        "type": "Repair",
+        "urgency": "Non-urgent"
+      },
+      "promptVersion": "label-v4",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "P07",
+      "type": "Repair",
+      "urgency": "Non-urgent",
+      "reason": "The water heater is making an unusual noise: “started making popping noises when it heats up”; hot water still works, and no immediate safety risk is reported.",
+      "safety": [],
+      "review": [],
+      "ai": {
+        "type": "Repair",
+        "urgency": "Non-urgent"
+      },
+      "promptVersion": "label-v4",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "P08",
+      "type": "Other",
+      "urgency": "Non-urgent",
+      "reason": "This is a vendor offer, not a service request: “We place licensed electricians and HVAC techs with local contractors” and “Can we set up a 15-minute call?”",
+      "safety": [],
+      "review": [
+        "other"
+      ],
+      "ai": {
+        "type": "Other",
+        "urgency": "Non-urgent"
+      },
+      "promptVersion": "label-v4",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "P09",
+      "type": "Repair",
+      "urgency": "Urgent",
+      "reason": "“Tenants in all six units” report “no hot water”; an outage affecting several units is urgent.",
+      "safety": [],
+      "review": [],
+      "ai": {
+        "type": "Repair",
+        "urgency": "Urgent"
+      },
+      "promptVersion": "label-v4",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "P10",
+      "type": "Billing",
+      "urgency": "Urgent",
+      "reason": "This is a maintenance plan cancellation request: “please cancel our maintenance plan.” Plan cancellations are urgent to prevent further billing.",
+      "safety": [],
+      "review": [],
+      "ai": {
+        "type": "Billing",
+        "urgency": "Urgent"
+      },
+      "promptVersion": "label-v4",
+      "model": "gpt-6-luna"
+    }
+  ]
+}

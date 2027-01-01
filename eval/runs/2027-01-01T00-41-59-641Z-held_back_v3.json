@@ -1,0 +1,227 @@
+{
+  "set": "held_back_v3",
+  "promptVersion": "label-v7",
+  "model": "gpt-6-luna",
+  "score": {
+    "set": "held_back_v3",
+    "count": 10,
+    "missedUrgent": [],
+    "falseAlarms": [],
+    "falseAlarmRate": 0,
+    "typeAccuracy": 1,
+    "wrongType": [],
+    "passed": true,
+    "failures": []
+  },
+  "results": [
+    {
+      "id": "P01",
+      "type": "Repair",
+      "urgency": "Urgent",
+      "reason": "Safety rule: no heat (\"No heat\"). AI said: “No heat in the upstairs bedrooms” is a heating problem. The house is “around 66” and they say “No rush, any day this week,” so the urgent no-heat threshold is not met.",
+      "safety": [
+        {
+          "rule": "no heat",
+          "matched": "No heat"
+        }
+      ],
+      "review": [
+        "disagrees_with_safety_rules"
+      ],
+      "ai": {
+        "type": "Repair",
+        "urgency": "Non-urgent"
+      },
+      "contact": {
+        "name": null,
+        "phone": "555-0301",
+        "address": "8 Fern St",
+        "problem": "No heat in upstairs bedrooms"
+      },
+      "promptVersion": "label-v7",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "P02",
+      "type": "Repair",
+      "urgency": "Urgent",
+      "reason": "No heat with an infant in the home: “Our furnace quit” and “we have a two-week-old baby.”",
+      "safety": [],
+      "review": [],
+      "ai": {
+        "type": "Repair",
+        "urgency": "Urgent"
+      },
+      "contact": {
+        "name": null,
+        "phone": "555-0312",
+        "address": "71 Briar Way",
+        "problem": "Furnace quit; home has no heat"
+      },
+      "promptVersion": "label-v7",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "P03",
+      "type": "Complaint",
+      "urgency": "Urgent",
+      "reason": "Complaint because the customer says “the tech never came inside” and objects to the trip fee; Urgent because they say “I won't pay that,” disputing a charge over the service.",
+      "safety": [],
+      "review": [],
+      "ai": {
+        "type": "Complaint",
+        "urgency": "Urgent"
+      },
+      "contact": {
+        "name": null,
+        "phone": null,
+        "address": null,
+        "problem": "Disputes $95 trip fee after technician left without coming inside"
+      },
+      "promptVersion": "label-v7",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "P04",
+      "type": "Billing",
+      "urgency": "Non-urgent",
+      "reason": "Billing: asks to correct the address on an invoice, saying “My last invoice shows my old address.” A correction request is not urgent.",
+      "safety": [],
+      "review": [],
+      "ai": {
+        "type": "Billing",
+        "urgency": "Non-urgent"
+      },
+      "contact": {
+        "name": null,
+        "phone": null,
+        "address": null,
+        "problem": null
+      },
+      "promptVersion": "label-v7",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "P05",
+      "type": "Quote",
+      "urgency": "Urgent",
+      "reason": "Quote for a new water heater; urgent because they say, “Otherwise we'll go with them.”",
+      "safety": [],
+      "review": [],
+      "ai": {
+        "type": "Quote",
+        "urgency": "Urgent"
+      },
+      "contact": {
+        "name": null,
+        "phone": null,
+        "address": null,
+        "problem": "Request to match a competitor’s quote for a new water heater"
+      },
+      "promptVersion": "label-v7",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "P06",
+      "type": "Repair",
+      "urgency": "Non-urgent",
+      "reason": "Repair because “dishwasher drain line under the kitchen sink is leaking”; non-urgent because it is contained with a bucket and the dishwasher is off.",
+      "safety": [],
+      "review": [],
+      "ai": {
+        "type": "Repair",
+        "urgency": "Non-urgent"
+      },
+      "contact": {
+        "name": null,
+        "phone": "555-0323",
+        "address": "26 Linden Pl",
+        "problem": "Leaking dishwasher drain line under kitchen sink"
+      },
+      "promptVersion": "label-v7",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "P07",
+      "type": "Repair",
+      "urgency": "Non-urgent",
+      "reason": "Repair: the water heater has a problem, described as “started making popping noises.” Non-urgent: “Hot water still works fine,” and no immediate safety or property risk is stated.",
+      "safety": [],
+      "review": [],
+      "ai": {
+        "type": "Repair",
+        "urgency": "Non-urgent"
+      },
+      "contact": {
+        "name": null,
+        "phone": null,
+        "address": "90 Elm Terrace",
+        "problem": "Water heater makes popping noises when heating up."
+      },
+      "promptVersion": "label-v7",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "P08",
+      "type": "Other",
+      "urgency": "Non-urgent",
+      "reason": "This is a staffing sales pitch, not a service request: “We place licensed electricians and HVAC techs with local contractors.”",
+      "safety": [],
+      "review": [
+        "other"
+      ],
+      "ai": {
+        "type": "Other",
+        "urgency": "Non-urgent"
+      },
+      "contact": {
+        "name": null,
+        "phone": null,
+        "address": null,
+        "problem": null
+      },
+      "promptVersion": "label-v7",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "P09",
+      "type": "Repair",
+      "urgency": "Urgent",
+      "reason": "Repair: tenants need hot water restored. Urgent because the outage affects several units: “Tenants in all six units at 120 Main St report no hot water since early this morning.”",
+      "safety": [],
+      "review": [],
+      "ai": {
+        "type": "Repair",
+        "urgency": "Urgent"
+      },
+      "contact": {
+        "name": "Hal Brennan",
+        "phone": null,
+        "address": "120 Main St",
+        "problem": "No hot water in six units"
+      },
+      "promptVersion": "label-v7",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "P10",
+      "type": "Billing",
+      "urgency": "Urgent",
+      "reason": "Billing: asks to cancel the maintenance plan. Urgent because the request is to cancel a plan: “please cancel our maintenance plan.”",
+      "safety": [],
+      "review": [],
+      "ai": {
+        "type": "Billing",
+        "urgency": "Urgent"
+      },
+      "contact": {
+        "name": null,
+        "phone": null,
+        "address": null,
+        "problem": "Cancel maintenance plan"
+      },
+      "promptVersion": "label-v7",
+      "model": "gpt-6-luna"
+    }
+  ]
+}

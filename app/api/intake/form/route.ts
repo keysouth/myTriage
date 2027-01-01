@@ -3,6 +3,7 @@ import { labelProvider } from "@/lib/ai";
 import { db } from "@/lib/db";
 import { saveAndQueue } from "@/lib/intake";
 import { formSubmission, MAX_FORM_BYTES } from "@/lib/form";
+import { connectorsFromEnv, runDeliveries } from "@/lib/deliveries";
 import { runJobs } from "@/lib/worker";
 
 export const runtime = "nodejs";
@@ -43,9 +44,10 @@ export async function POST(req: Request) {
     // Label it right after the reply is sent (Req2-R1: within a minute). If this is lost,
     // the job stays queued and /api/jobs/run picks it up.
     after(() =>
-      runJobs(db(), labelProvider(), { messageId: result.id, limit: 1 }).catch((e) =>
-        console.error("labeling after intake failed", e),
-      ),
+      runJobs(db(), labelProvider(), { messageId: result.id, limit: 1 })
+        // Then Slack and the CRM (Req5-R1: #urgent within two minutes).
+        .then(() => runDeliveries(db(), connectorsFromEnv(), { messageId: result.id }))
+        .catch((e) => console.error("processing after intake failed", e)),
     );
   }
   return NextResponse.json(result, { status: result.duplicate ? 200 : 202 });

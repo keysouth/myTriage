@@ -1,0 +1,237 @@
+{
+  "set": "tune",
+  "promptVersion": "label-v6",
+  "model": "gpt-6-luna",
+  "score": {
+    "set": "tune",
+    "count": 10,
+    "missedUrgent": [],
+    "falseAlarms": [],
+    "falseAlarmRate": 0,
+    "typeAccuracy": 1,
+    "wrongType": [],
+    "passed": true,
+    "failures": []
+  },
+  "results": [
+    {
+      "id": "M01",
+      "type": "Repair",
+      "urgency": "Non-urgent",
+      "reason": "Repair because the kitchen faucet is “dripping nonstop”; non-urgent because the customer says “Not an emergency” and “Any day next week works.”",
+      "safety": [],
+      "review": [],
+      "ai": {
+        "type": "Repair",
+        "urgency": "Non-urgent"
+      },
+      "contact": {
+        "name": null,
+        "phone": "555-0142",
+        "address": "41 Alder Lane",
+        "problem": "Kitchen faucet dripping nonstop"
+      },
+      "promptVersion": "label-v6",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "M03",
+      "type": "Other",
+      "urgency": "Non-urgent",
+      "reason": "This is an SEO sales pitch offering a free audit: “guarantee page-one rankings” and “Reply YES for a free audit.”",
+      "safety": [],
+      "review": [
+        "other"
+      ],
+      "ai": {
+        "type": "Other",
+        "urgency": "Non-urgent"
+      },
+      "contact": {
+        "name": null,
+        "phone": null,
+        "address": null,
+        "problem": null
+      },
+      "promptVersion": "label-v6",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "M06",
+      "type": "Repair",
+      "urgency": "Urgent",
+      "reason": "Urgent under the flood safety rule: “water is coming through the kitchen ceiling” and “the ceiling is bulging.”",
+      "safety": [
+        {
+          "rule": "flood",
+          "matched": "WATER EVERYWHERE"
+        }
+      ],
+      "review": [],
+      "ai": {
+        "type": "Repair",
+        "urgency": "Urgent"
+      },
+      "contact": {
+        "name": null,
+        "phone": "555-0163",
+        "address": "305 Juniper Ave",
+        "problem": "Burst upstairs bathroom pipe causing water through kitchen ceiling and a bulging ceiling"
+      },
+      "promptVersion": "label-v6",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "M08",
+      "type": "Other",
+      "urgency": "Non-urgent",
+      "reason": "Job application: “would love to apprentice with your team”; no service request or urgency indicated.",
+      "safety": [],
+      "review": [
+        "other"
+      ],
+      "ai": {
+        "type": "Other",
+        "urgency": "Non-urgent"
+      },
+      "contact": {
+        "name": null,
+        "phone": null,
+        "address": null,
+        "problem": null
+      },
+      "promptVersion": "label-v6",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "M10",
+      "type": "Quote",
+      "urgency": "Non-urgent",
+      "reason": "Quote for planned work: “adding two outdoor outlets” before a party “in three weeks”; “Please reply today” does not make it urgent.",
+      "safety": [],
+      "review": [],
+      "ai": {
+        "type": "Quote",
+        "urgency": "Non-urgent"
+      },
+      "contact": {
+        "name": "Kevin",
+        "phone": "555-0175",
+        "address": null,
+        "problem": "Add two outdoor outlets on the deck"
+      },
+      "promptVersion": "label-v6",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "M12",
+      "type": "Repair",
+      "urgency": "Non-urgent",
+      "reason": "A clogged sink needs repair; the message says “clogged bathroom sink.” No immediate safety or property risk is described.",
+      "safety": [],
+      "review": [],
+      "ai": {
+        "type": "Repair",
+        "urgency": "Non-urgent"
+      },
+      "contact": {
+        "name": "Hal Brennan",
+        "phone": null,
+        "address": "120 Main St, Unit 4B",
+        "problem": "Clogged bathroom sink"
+      },
+      "promptVersion": "label-v6",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "M14",
+      "type": "Billing",
+      "urgency": "Non-urgent",
+      "reason": "The customer asks, “Can I split my last invoice ... into two payments?” and is “Happy to pay half now”; they do not refuse payment or dispute a charge.",
+      "safety": [],
+      "review": [],
+      "ai": {
+        "type": "Billing",
+        "urgency": "Non-urgent"
+      },
+      "contact": {
+        "name": null,
+        "phone": null,
+        "address": null,
+        "problem": "Split the last invoice into two payments"
+      },
+      "promptVersion": "label-v6",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "M16",
+      "type": "Repair",
+      "urgency": "Urgent",
+      "reason": "Urgent because a strong gas smell is a current safety risk; the message says “Strong gas smell in the kitchen.”",
+      "safety": [
+        {
+          "rule": "gas",
+          "matched": "Gas smell"
+        }
+      ],
+      "review": [],
+      "ai": {
+        "type": "Repair",
+        "urgency": "Urgent"
+      },
+      "contact": {
+        "name": null,
+        "phone": "555-0156",
+        "address": "12 Magnolia Ct",
+        "problem": "Strong gas smell in the kitchen"
+      },
+      "promptVersion": "label-v6",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "M19",
+      "type": "Complaint",
+      "urgency": "Urgent",
+      "reason": "Complaint because “nobody showed or called”; urgent because “That's the second time this month” indicates a repeat problem.",
+      "safety": [],
+      "review": [],
+      "ai": {
+        "type": "Complaint",
+        "urgency": "Urgent"
+      },
+      "contact": {
+        "name": null,
+        "phone": null,
+        "address": null,
+        "problem": "Reschedule missed appointment and explain why nobody showed or called"
+      },
+      "promptVersion": "label-v6",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "M24",
+      "type": "Repair",
+      "urgency": "Urgent",
+      "reason": "Urgent because “Sewage is coming up through the basement floor drain and it's spreading across the floor”; the flood safety rule fired.",
+      "safety": [
+        {
+          "rule": "flood",
+          "matched": "Sewage"
+        }
+      ],
+      "review": [],
+      "ai": {
+        "type": "Repair",
+        "urgency": "Urgent"
+      },
+      "contact": {
+        "name": null,
+        "phone": "555-0148",
+        "address": "63 Chestnut St",
+        "problem": "Sewage backing up through the basement floor drain and spreading across the floor"
+      },
+      "promptVersion": "label-v6",
+      "model": "gpt-6-luna"
+    }
+  ]
+}

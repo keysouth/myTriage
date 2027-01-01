@@ -46,7 +46,12 @@ export function checkContact(c: Contact, text: string): Contact {
   };
 }
 
-export type ReviewReason = "other" | "disagrees_with_safety_rules" | "invalid_result" | "ai_unavailable";
+export type ReviewReason =
+  | "other" | "disagrees_with_safety_rules" | "invalid_result" | "ai_unavailable"
+  /** Several customers fit the sender (Req1-R4); added by the worker. */
+  | "customer_unclear"
+  /** An attached file couldn't be read, such as a scanned PDF (Req2-R5); added by the worker. */
+  | "attachment_unreadable";
 
 export interface Decision {
   type: MessageType | null;
@@ -73,7 +78,9 @@ export async function labelMessage(
   input: Omit<LabelInput, "safetyRules">,
   provider: LabelProvider | null,
 ): Promise<Decision> {
-  const safety = safetyCheck(`${input.subject ?? ""}\n${input.message}`);
+  // Everything the customer sent: the safety rules and the contact check read all of it.
+  const sent = `${input.subject ?? ""}\n${input.message}\n${input.attachment ?? ""}`;
+  const safety = safetyCheck(sent);
   const safetyUrgent = safety.length > 0;
   const safetyNote = safety.map((h) => `${h.rule} ("${h.matched}")`).join(", ");
   const fallback = (review: ReviewReason, error?: string): Decision => ({
@@ -110,7 +117,7 @@ export async function labelMessage(
     urgency: safetyUrgent ? "Urgent" : ai.urgency,
     reason: safetyUrgent && ai.urgency !== "Urgent" ? `Safety rule: ${safetyNote}. AI said: ${ai.reason}` : ai.reason,
     safety, review, ai: { type: ai.type, urgency: ai.urgency },
-    contact: checkContact(ai, `${input.subject ?? ""}\n${input.message}`),
+    contact: checkContact(ai, sent),
     promptVersion: PROMPT_VERSION, model: provider.model,
   };
 }

@@ -1,49 +1,108 @@
 import type { LabelProvider } from "./ai/provider.ts";
+import { attachmentBlock, hasUnreadable, storeAttachments, storedAttachments, type AttachmentMeta } from "./attachments.ts";
+import { addIdentity, customerHistory, matchCustomer, normalizePhone, type CustomerMatch } from "./customers.ts";
 import type { Db } from "./db-types.ts";
+import { emailBody, MAX_BODY_CHARS, receivedEmail, sender, threadRefs, type EmailInbox } from "./email.ts";
+import { queueDeliveries } from "./deliveries.ts";
 import { formSubmission } from "./form.ts";
 import { labelMessage, type Decision } from "./labeler.ts";
 import type { LabelInput } from "./prompt.ts";
+import { shadowMode } from "./review.ts";
 
-export const MAX_ATTEMPTS = 5;
+/** Req1-R7: after three failed tries a message is set aside (and, from milestone 4, an alert is sent). */
+export const MAX_ATTEMPTS = 3;
 /** A job left 'running' this long is assumed lost (crash, timeout) and taken again. */
 const STALE_RUNNING = "5 minutes";
 
 interface StoredMessage {
   source: string;
   raw_body: string;
+  customer_id: string | null;
+  customer_match: CustomerMatch | null;
 }
 
 interface Prepared {
-  input: Omit<LabelInput, "safetyRules">;
-  /** Contact details the sender typed into fields; these win over what the AI finds. */
+  input: Omit<LabelInput, "safetyRules" | "history">;
+  /** Contact details the sender gave outside the message text (form fields, the email's From); these win over what the AI finds. */
   given: { name: string | null; email: string | null; phone: string | null };
+  /** Message-IDs of the earlier emails this one replies to (Req1-R5). */
+  refs: string[];
+  /** For emails: Resend's ID and the attachment list, so the files can be fetched. */
+  email?: { id: string; attachments: AttachmentMeta[] };
 }
 
 /** Turns a saved message back into what the labeler needs. Throws if it can't. */
-export function prepare(m: StoredMessage): Prepared {
+export function prepare(m: Pick<StoredMessage, "source" | "raw_body">): Prepared {
   if (m.source === "form") {
     const f = formSubmission.parse(JSON.parse(m.raw_body));
     return {
       // Only the message text goes to the AI; the form's name, email and phone stay here.
       input: { channel: "form", subject: null, message: f.message, attachment: null },
       given: { name: f.name, email: f.email || null, phone: f.phone || null },
+      refs: [],
     };
   }
-  throw new Error(`No reader for ${m.source} messages yet`);
+  if (m.source === "email") {
+    const e = receivedEmail.parse(JSON.parse(m.raw_body));
+    const from = sender(e);
+    return {
+      // The sender's name and address stay here; only the subject and body go to the AI.
+      input: {
+        channel: "email",
+        subject: e.subject?.trim() || null,
+        message: emailBody(e).slice(0, MAX_BODY_CHARS) || "(empty email)",
+        attachment: null, // filled in by the worker once the files are stored and read
+      },
+      given: { name: from.name, email: from.email, phone: null },
+      refs: threadRefs(e),
+      email: { id: e.id, attachments: e.attachments },
+    };
+  }
+  throw new Error(`No reader for ${m.source} messages`);
+}
+
+/** Req1-R5: point a reply at the latest saved email it answers. Runs once per message. */
+async function linkThread(db: Db, messageId: string, refs: string[]) {
+  if (!refs.length) return;
+  await db.query(
+    `update messages set reply_to_id = (
+         select p.id from messages p
+          where p.source = 'email' and p.external_id = any($2::text[]) and p.id <> $1
+          order by array_position($2::text[], p.external_id), p.received_at desc
+          limit 1)
+      where id = $1 and reply_to_id is null`,
+    [messageId, refs],
+  );
+}
+
+/** Req1-R4: tie the message to its customer once; retries reuse the first answer. */
+async function tieCustomer(db: Db, messageId: string, m: StoredMessage, given: Prepared["given"]) {
+  if (m.customer_match) return { customerId: m.customer_id, match: m.customer_match };
+  const r = await matchCustomer(db, given);
+  await db.query(`update messages set customer_id = $2, customer_match = $3 where id = $1`, [messageId, r.customerId, r.match]);
+  return r;
 }
 
 async function saveLabel(db: Db, messageId: string, d: Decision, given: Prepared["given"]) {
+  const needsReview = d.review.length > 0 || shadowMode();
   await db.query(
     `insert into labels (message_id, type, urgency, reason, safety, review, ai_type, ai_urgency,
-       contact_name, contact_email, contact_phone, contact_address, problem, prompt_version, model, error)
-     values ($1, $2, $3, $4, $5::jsonb, $6::text[], $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)`,
+       contact_name, contact_email, contact_phone, contact_address, problem, prompt_version, model, error, needs_review)
+     values ($1, $2, $3, $4, $5::jsonb, $6::text[], $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)`,
     [
       messageId, d.type, d.urgency, d.reason, JSON.stringify(d.safety), d.review,
       d.ai?.type ?? null, d.ai?.urgency ?? null,
       given.name ?? d.contact.name, given.email, given.phone ?? d.contact.phone, d.contact.address, d.contact.problem,
       d.promptVersion, d.model, d.error ?? null,
+      needsReview,
     ],
   );
+  // Req5, Req6-R2: an urgent label goes to Slack now (posted unreviewed only if a safety rule
+  // fired). The CRM is written once nobody needs to look, or after the review decision.
+  const targets: ("crm" | "slack")[] = [];
+  if (d.urgency === "Urgent") targets.push("slack");
+  if (!needsReview) targets.push("crm");
+  await queueDeliveries(db, messageId, targets);
 }
 
 interface Claimed {
@@ -73,7 +132,7 @@ async function claim(db: Db, messageId?: string): Promise<Claimed | null> {
 const finish = (db: Db, id: string, status: "done" | "set_aside", error: string | null = null) =>
   db.query(`update jobs set status = $2, last_error = $3, locked_at = null where id = $1`, [id, status, error]);
 
-/** Waits 1, 2, 4, 8 minutes between attempts. */
+/** Waits 1 minute after the first failed try and 2 after the second (doubling each time). */
 const retry = (db: Db, id: string, attempts: number, error: string) =>
   db.query(
     `update jobs set status = 'queued', last_error = $2, locked_at = null,
@@ -83,8 +142,9 @@ const retry = (db: Db, id: string, attempts: number, error: string) =>
 
 export type JobOutcome = "labeled" | "retrying" | "set_aside";
 
-async function runOne(db: Db, provider: LabelProvider | null, job: Claimed): Promise<JobOutcome> {
-  const [m] = await db.query<StoredMessage>(`select source, raw_body from messages where id = $1`, [job.message_id]);
+async function runOne(db: Db, provider: LabelProvider | null, inbox: EmailInbox | null, job: Claimed): Promise<JobOutcome> {
+  const [m] = await db.query<StoredMessage>(
+    `select source, raw_body, customer_id, customer_match from messages where id = $1`, [job.message_id]);
   let prepared: Prepared;
   try {
     prepared = prepare(m);
@@ -93,7 +153,27 @@ async function runOne(db: Db, provider: LabelProvider | null, job: Claimed): Pro
     return "set_aside";
   }
 
-  const d = await labelMessage(prepared.input, provider);
+  await linkThread(db, job.message_id, prepared.refs);
+  const customer = await tieCustomer(db, job.message_id, m, prepared.given);
+  const history = customer.customerId ? await customerHistory(db, customer.customerId, job.message_id) : [];
+
+  let attachment = prepared.input.attachment;
+  let unreadable = false;
+  if (prepared.email?.attachments.length) {
+    const download = inbox ? (id: string, a: string) => inbox.download(id, a) : null;
+    await storeAttachments(db, job.message_id, prepared.email.id, prepared.email.attachments, download);
+    const files = await storedAttachments(db, job.message_id);
+    attachment = attachmentBlock(files);
+    unreadable = hasUnreadable(files);
+  }
+
+  const d = await labelMessage({ ...prepared.input, attachment, history }, provider);
+  if (customer.match === "unclear") d.review.push("customer_unclear");
+  if (unreadable) d.review.push("attachment_unreadable");
+  // A phone found in the message text helps match this customer's next message.
+  if (customer.customerId && !prepared.given.phone) {
+    await addIdentity(db, customer.customerId, "phone", normalizePhone(d.contact.phone));
+  }
   const aiFailed = provider !== null && d.review.includes("ai_unavailable");
   // Save the safety-rules label on the first failure too, so an urgent message is never held back.
   if (!aiFailed || job.attempts === 1) await saveLabel(db, job.message_id, d, prepared.given);
@@ -117,18 +197,24 @@ async function runOne(db: Db, provider: LabelProvider | null, job: Claimed): Pro
 export async function runJobs(
   db: Db,
   provider: LabelProvider | null,
-  opts: { limit?: number; messageId?: string } = {},
+  opts: { limit?: number; messageId?: string; inbox?: EmailInbox | null } = {},
 ): Promise<Record<JobOutcome, number>> {
   const counts: Record<JobOutcome, number> = { labeled: 0, retrying: 0, set_aside: 0 };
   for (let i = 0; i < (opts.limit ?? 10); i++) {
     const job = await claim(db, opts.messageId);
     if (!job) break;
     try {
-      counts[await runOne(db, provider, job)]++;
+      counts[await runOne(db, provider, opts.inbox ?? null, job)]++;
     } catch (e) {
-      // A database error mid-job: put it back for a later run.
-      await retry(db, job.id, job.attempts, e instanceof Error ? e.message : String(e)).catch(() => {});
-      counts.retrying++;
+      // A database or download error mid-job: try again later, and set it aside after MAX_ATTEMPTS.
+      const error = e instanceof Error ? e.message : String(e);
+      if (job.attempts >= MAX_ATTEMPTS) {
+        await finish(db, job.id, "set_aside", error).catch(() => {});
+        counts.set_aside++;
+      } else {
+        await retry(db, job.id, job.attempts, error).catch(() => {});
+        counts.retrying++;
+      }
     }
   }
   return counts;

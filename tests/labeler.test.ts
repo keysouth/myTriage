@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { PROMPT_VERSION } from "@/lib/prompt";
 import type { LabelProvider } from "@/lib/ai/provider";
 import { checkContact, labelMessage } from "@/lib/labeler";
 import { safetyCheck } from "@/lib/safety";
@@ -31,7 +32,7 @@ describe("safety rules", () => {
 describe("labelMessage", () => {
   it("uses the AI's labels and records the prompt and model", async () => {
     const d = await labelMessage(msg("Quote for two outlets"), fake({ type: "Quote", urgency: "Non-urgent", reason: 'Asks for "a quote".', ...none }));
-    expect(d).toMatchObject({ type: "Quote", urgency: "Non-urgent", review: [], model: "fake", promptVersion: "label-v5" });
+    expect(d).toMatchObject({ type: "Quote", urgency: "Non-urgent", review: [], model: "fake", promptVersion: PROMPT_VERSION });
   });
 
   it("lets a safety rule raise urgency but never lower it, and sends the disagreement to review", async () => {

@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { PROMPT_VERSION } from "@/lib/prompt";
 import { describe, expect, it } from "vitest";
 import type { LabelProvider } from "@/lib/ai/provider";
 import { saveAndQueue } from "@/lib/intake";
@@ -29,7 +30,7 @@ describe("runJobs", () => {
     expect(await runJobs(db, ok)).toEqual({ labeled: 1, retrying: 0, set_aside: 0 });
     const [l] = await labels(db);
     expect(l).toMatchObject({
-      message_id: id, type: "Repair", urgency: "Urgent", prompt_version: "label-v5", model: "fake",
+      message_id: id, type: "Repair", urgency: "Urgent", prompt_version: PROMPT_VERSION, model: "fake",
       // The form's own name wins over the AI's; the address comes from the message.
       contact_name: "Evelyn Hart", contact_email: "ehart@example.com", contact_phone: "555-0109",
       contact_address: "6 Spruce Hill Rd", problem: "Furnace stopped working",

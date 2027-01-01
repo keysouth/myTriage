@@ -2,6 +2,8 @@ import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { labelProvider } from "@/lib/ai";
 import { db } from "@/lib/db";
+import { resendInbox } from "@/lib/resend";
+import { connectorsFromEnv, runDeliveries } from "@/lib/deliveries";
 import { runJobs } from "@/lib/worker";
 
 export const runtime = "nodejs";
@@ -22,6 +24,12 @@ function authorized(req: Request): boolean {
  */
 export async function GET(req: Request) {
   if (!authorized(req)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  const counts = await runJobs(db(), labelProvider(), { limit: 20 });
-  return NextResponse.json(counts);
+  const counts = await runJobs(db(), labelProvider(), {
+    limit: 20,
+    // Needed only for email attachments; without it those jobs retry and are set aside.
+    inbox: process.env.RESEND_API_KEY ? resendInbox() : null,
+  });
+  // Then anything waiting to go to Slack or the CRM, including retries after an outage.
+  const deliveries = await runDeliveries(db(), connectorsFromEnv(), { limit: 40 });
+  return NextResponse.json({ ...counts, deliveries });
 }

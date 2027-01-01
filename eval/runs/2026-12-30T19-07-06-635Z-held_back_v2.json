@@ -1,0 +1,220 @@
+{
+  "set": "held_back_v2",
+  "promptVersion": "label-v6",
+  "model": "gpt-6-luna",
+  "score": {
+    "set": "held_back_v2",
+    "count": 10,
+    "missedUrgent": [],
+    "falseAlarms": [],
+    "falseAlarmRate": 0,
+    "typeAccuracy": 1,
+    "wrongType": [],
+    "passed": true,
+    "failures": []
+  },
+  "results": [
+    {
+      "id": "N01",
+      "type": "Repair",
+      "urgency": "Non-urgent",
+      "reason": "Repair because “thermostat clicks every few minutes but the furnace never kicks on”; the house is “at 61” and it is “40 outside,” so no-heat urgent criteria are not met.",
+      "safety": [],
+      "review": [],
+      "ai": {
+        "type": "Repair",
+        "urgency": "Non-urgent"
+      },
+      "contact": {
+        "name": null,
+        "phone": "555-0201",
+        "address": "19 Quarry Rd",
+        "problem": "Thermostat clicks, but furnace does not turn on"
+      },
+      "promptVersion": "label-v6",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "N02",
+      "type": "Billing",
+      "urgency": "Non-urgent",
+      "reason": "Billing: asks, “How do I update the card on file for my maintenance plan autopay?” No urgent billing issue is mentioned.",
+      "safety": [],
+      "review": [],
+      "ai": {
+        "type": "Billing",
+        "urgency": "Non-urgent"
+      },
+      "contact": {
+        "name": null,
+        "phone": null,
+        "address": null,
+        "problem": "Update the card on file for maintenance plan autopay"
+      },
+      "promptVersion": "label-v6",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "N03",
+      "type": "Repair",
+      "urgency": "Non-urgent",
+      "reason": "Repair because “The kitchen breaker trips whenever the microwave and toaster run at the same time”; no immediate safety risk is described.",
+      "safety": [],
+      "review": [],
+      "ai": {
+        "type": "Repair",
+        "urgency": "Non-urgent"
+      },
+      "contact": {
+        "name": null,
+        "phone": "555-0214",
+        "address": "210 Ridge Ave",
+        "problem": "Kitchen breaker trips when microwave and toaster run together"
+      },
+      "promptVersion": "label-v6",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "N04",
+      "type": "Quote",
+      "urgency": "Non-urgent",
+      "reason": "Quote: “finishing the attic” and “two baseboard heaters on a new circuit”; asks for a “ballpark price.”",
+      "safety": [],
+      "review": [],
+      "ai": {
+        "type": "Quote",
+        "urgency": "Non-urgent"
+      },
+      "contact": {
+        "name": null,
+        "phone": null,
+        "address": "4 Glen Ct.",
+        "problem": "Price for two baseboard heaters on a new circuit"
+      },
+      "promptVersion": "label-v6",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "N05",
+      "type": "Quote",
+      "urgency": "Non-urgent",
+      "reason": "The customer asks for pricing for a planned service: “send pricing for your annual furnace tune-up plan.”",
+      "safety": [],
+      "review": [],
+      "ai": {
+        "type": "Quote",
+        "urgency": "Non-urgent"
+      },
+      "contact": {
+        "name": null,
+        "phone": null,
+        "address": null,
+        "problem": "Pricing for an annual furnace tune-up plan"
+      },
+      "promptVersion": "label-v6",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "N06",
+      "type": "Billing",
+      "urgency": "Non-urgent",
+      "reason": "Billing: “My card shows two charges of $210 on Dec 12 for the same visit. Can you refund one of them?” This is a requested correction of a duplicate charge, not a dispute about the work or service.",
+      "safety": [],
+      "review": [],
+      "ai": {
+        "type": "Billing",
+        "urgency": "Non-urgent"
+      },
+      "contact": {
+        "name": null,
+        "phone": null,
+        "address": null,
+        "problem": "Refund one of two charges for the same visit"
+      },
+      "promptVersion": "label-v6",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "N07",
+      "type": "Complaint",
+      "urgency": "Urgent",
+      "reason": "Complaint because “Still no reply”; urgent because this is a follow-up after no response (“Third time asking”) and the customer may leave (“I’m about to go with someone else”).",
+      "safety": [],
+      "review": [],
+      "ai": {
+        "type": "Complaint",
+        "urgency": "Urgent"
+      },
+      "contact": {
+        "name": null,
+        "phone": null,
+        "address": null,
+        "problem": "Scheduling a quoted water softener install"
+      },
+      "promptVersion": "label-v6",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "N08",
+      "type": "Repair",
+      "urgency": "Urgent",
+      "reason": "Urgent because water is coming in and there is flooding: “about an inch of water in the basement” and “still seeping in by the wall.”",
+      "safety": [],
+      "review": [],
+      "ai": {
+        "type": "Repair",
+        "urgency": "Urgent"
+      },
+      "contact": {
+        "name": null,
+        "phone": "555-0227",
+        "address": "57 Brook Ln",
+        "problem": "Basement flooding; water is seeping in and the sump pump isn’t running."
+      },
+      "promptVersion": "label-v6",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "N09",
+      "type": "Other",
+      "urgency": "Non-urgent",
+      "reason": "The customer is praising the technician and asking where to leave a review: “did a great job” and “somewhere I can leave a review?”",
+      "safety": [],
+      "review": [
+        "other"
+      ],
+      "ai": {
+        "type": "Other",
+        "urgency": "Non-urgent"
+      },
+      "contact": {
+        "name": null,
+        "phone": null,
+        "address": null,
+        "problem": null
+      },
+      "promptVersion": "label-v6",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "N10",
+      "type": "Repair",
+      "urgency": "Non-urgent",
+      "reason": "Repair: the hot water has a sulfur smell, while the cold water is fine; no immediate safety risk is described.",
+      "safety": [],
+      "review": [],
+      "ai": {
+        "type": "Repair",
+        "urgency": "Non-urgent"
+      },
+      "contact": {
+        "name": null,
+        "phone": "555-0239",
+        "address": "33 Orchard St",
+        "problem": "Sulfur smell from hot water only"
+      },
+      "promptVersion": "label-v6",
+      "model": "gpt-6-luna"
+    }
+  ]
+}

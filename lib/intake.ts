@@ -53,11 +53,15 @@ export interface MessageRow {
   problem: string | null;
   prompt_version: string | null;
   model: string | null;
+  customer_id: string | null;
+  customer_match: string | null;
+  reply_to_id: string | null;
 }
 
 export async function recentMessages(db: Db, limit = 50): Promise<MessageRow[]> {
   return db.query<MessageRow>(
     `select m.id, m.source, m.raw_body, m.received_at, j.status as job_status,
+            m.customer_id, m.customer_match, m.reply_to_id,
             l.type, l.urgency, l.reason, l.review, l.contact_name, l.problem, l.prompt_version, l.model
        from messages m
        left join jobs j on j.message_id = m.id and j.kind = 'process'

@@ -3,7 +3,7 @@ import { labelProvider } from "@/lib/ai";
 import { db } from "@/lib/db";
 import { saveAndQueue } from "@/lib/intake";
 import { formSubmission, MAX_FORM_BYTES } from "@/lib/form";
-import { connectorsFromEnv, runDeliveries } from "@/lib/deliveries";
+import { connectorsFromEnv, deliverSoon } from "@/lib/deliveries";
 import { runJobs } from "@/lib/worker";
 
 export const runtime = "nodejs";
@@ -45,8 +45,8 @@ export async function POST(req: Request) {
     // the job stays queued and /api/jobs/run picks it up.
     after(() =>
       runJobs(db(), labelProvider(), { messageId: result.id, limit: 1 })
-        // Then Slack and the CRM (Req5-R1: #urgent within two minutes).
-        .then(() => runDeliveries(db(), connectorsFromEnv(), { messageId: result.id }))
+        // Then Slack and the CRM (Req5-R1: #urgent within two minutes), and any alerts due.
+        .then(() => deliverSoon(db(), connectorsFromEnv(), result.id))
         .catch((e) => console.error("processing after intake failed", e)),
     );
   }

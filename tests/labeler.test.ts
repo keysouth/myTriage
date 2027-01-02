@@ -21,6 +21,12 @@ describe("safety rules", () => {
     expect(safetyCheck("Our CO detector keeps going off")[0].rule).toBe("carbon monoxide");
     expect(safetyCheck("The outlet sparked")[0].rule).toBe("sparking");
     expect(safetyCheck("Sewage is coming up the drain")[0].rule).toBe("flood");
+    for (const t of ["Water is pouring through the ceiling", "water coming in under the back door", "the roof is leaking through the ceiling", "Our ceiling is bulging"]) {
+      expect(safetyCheck(t).map((h) => h.rule)).toContain("flood");
+    }
+    for (const t of ["Can you quote pouring a new concrete pad?", "The faucet is dripping a little", "Water heater quote please"]) {
+      expect(safetyCheck(t)).toEqual([]);
+    }
   });
 
   it("leaves ordinary messages alone", () => {

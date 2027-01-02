@@ -42,10 +42,10 @@ export function slackChat(token: string): Chat {
   };
 }
 
-export function chatFromEnv(): { chat: Chat; urgentChannel: string } | null {
+export function chatFromEnv(): { chat: Chat; urgentChannel: string; alertsChannel: string | null } | null {
   const token = process.env.SLACK_BOT_TOKEN;
   const channel = process.env.SLACK_URGENT_CHANNEL;
-  return token && channel ? { chat: slackChat(token), urgentChannel: channel } : null;
+  return token && channel ? { chat: slackChat(token), urgentChannel: channel, alertsChannel: process.env.SLACK_ALERTS_CHANNEL || null } : null;
 }
 
 // --- what a post says (Req5-R2) ---

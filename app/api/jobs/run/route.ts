@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { labelProvider, textReader } from "@/lib/ai";
 import { db } from "@/lib/db";
 import { resendInbox } from "@/lib/resend";
+import { checkAlerts } from "@/lib/alerts";
 import { connectorsFromEnv, runDeliveries } from "@/lib/deliveries";
 import { runJobs } from "@/lib/worker";
 
@@ -31,6 +32,9 @@ export async function GET(req: Request) {
     reader: textReader(),
   });
   // Then anything waiting to go to Slack or the CRM, including retries after an outage.
-  const deliveries = await runDeliveries(db(), connectorsFromEnv(), { limit: 40 });
-  return NextResponse.json({ ...counts, deliveries });
+  const c = connectorsFromEnv();
+  const deliveries = await runDeliveries(db(), c, { limit: 40 });
+  // Then alerts: set-aside messages, urgent posts Slack refuses, CRM writes failing for a day.
+  const alerts = await checkAlerts(db(), c);
+  return NextResponse.json({ ...counts, deliveries, alerts });
 }

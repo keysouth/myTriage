@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { endSession, requestLoginLink, signInWithToken } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { connectorsFromEnv, pickCrmContact, resolveConflict, runDeliveries } from "@/lib/deliveries";
+import { connectorsFromEnv, deliverSoon, pickCrmContact, resolveConflict } from "@/lib/deliveries";
 import { sendLoginLink } from "@/lib/mailer";
 import { decide } from "@/lib/review";
 import { appUrl, requireManager, SESSION_COOKIE, sessionId, setSessionCookie } from "@/lib/session";
@@ -63,7 +63,7 @@ export async function recordDecision(_prev: unknown, form: FormData): Promise<{ 
 function sendOn(messageId: string) {
   revalidatePath(`/messages/${messageId}`);
   revalidatePath("/review");
-  after(() => runDeliveries(db(), connectorsFromEnv(), { messageId }).catch((e) => console.error("sending on failed", e)));
+  after(() => deliverSoon(db(), connectorsFromEnv(), messageId).catch((e) => console.error("sending on failed", e)));
 }
 
 /** Req4-R3: keep the CRM's value, or replace it with the message's. */

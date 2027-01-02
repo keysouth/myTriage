@@ -7,8 +7,10 @@
 //
 // One gap: if the process dies between the CRM or Slack call and saving remote_id, the
 // next run sends again. The window is a few milliseconds.
+import { checkAlerts, SLACK_TRIES_BEFORE_EMAIL } from "./alerts.ts";
 import { compareFields, crmFromEnv, type ContactFields, type Crm, type CrmContact } from "./crm.ts";
 import type { Db } from "./db-types.ts";
+import { alertMailer, type Mailer } from "./mailer.ts";
 import type { SafetyHit } from "./safety.ts";
 import { chatFromEnv, renderPost, townOf, type Chat } from "./slack.ts";
 
@@ -16,12 +18,36 @@ export type Target = "crm" | "slack";
 
 export interface Connectors {
   crm: Crm | null;
-  slack: { chat: Chat; urgentChannel: string } | null;
+  /** alertsChannel: #triage-alerts, for system alerts only (decision 2026-12-28). */
+  slack: { chat: Chat; urgentChannel: string; alertsChannel?: string | null } | null;
+  /** Email, for alerts when Slack is down (Req5-R5). */
+  mail?: Mailer | null;
   appUrl: string;
 }
 
 export function connectorsFromEnv(): Connectors {
-  return { crm: crmFromEnv(), slack: chatFromEnv(), appUrl: (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "") };
+  return {
+    crm: crmFromEnv(), slack: chatFromEnv(), mail: alertMailer(),
+    appUrl: (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, ""),
+  };
+}
+
+/**
+ * Sends a message on right away, retrying a failed Slack post twice within the same run
+ * (Req5-R1: on #urgent within two minutes), then sends any alerts due: an urgent post
+ * Slack still refuses is emailed to the office manager (Req5-R5).
+ */
+export async function deliverSoon(db: Db, c: Connectors, messageId: string, waitsMs = [10_000, 20_000]) {
+  await runDeliveries(db, c, { messageId });
+  for (const ms of waitsMs) {
+    const [d] = await db.query<{ status: string; last_error: string | null; attempts: number }>(
+      `select status, last_error, attempts from deliveries where message_id = $1 and target = 'slack'`, [messageId]);
+    if (!d || d.status !== "queued" || !d.last_error || d.attempts >= SLACK_TRIES_BEFORE_EMAIL) break;
+    await new Promise((r) => setTimeout(r, ms));
+    await db.query(`update deliveries set run_after = now() where message_id = $1 and target = 'slack' and status = 'queued'`, [messageId]);
+    await runDeliveries(db, c, { messageId });
+  }
+  await checkAlerts(db, c);
 }
 
 /** Marks a message as needing to be sent (again) to these places. */

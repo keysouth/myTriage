@@ -10,7 +10,8 @@ export interface SafetyHit {
 const RULES: { rule: string; pattern: RegExp }[] = [
   { rule: "gas", pattern: /\b(gas (smell|leak)|smell(s|ing)? (of |like )?gas|rotten[- ]eggs?)\b/i },
   { rule: "carbon monoxide", pattern: /\b(carbon monoxide|co (alarm|detector))\b/i },
-  { rule: "flood", pattern: /\b(flood(ed|ing)?|burst( pipe)?|water everywhere|sewage)\b/i },
+  // Water coming into the house, in the words people use (decision 2027-01-01).
+  { rule: "flood", pattern: /\b(flood(ed|ing)?|burst( pipe)?|water everywhere|sewage|water (is |was )?(pouring|gushing|coming (in|through)|leaking (in|through))|pouring (in|through|from the ceiling)|(leak(s|ing)?|dripping|coming) through the ceiling|ceiling is (leaking|caving|bulging))\b/i },
   // Decision 2026-12-28: "no heat" alone makes a message urgent for the MVP.
   { rule: "no heat", pattern: /\bno heat\b/i },
   { rule: "sparking", pattern: /\b(spark(s|ed|ing)?|burning smell|smell(s|ing)? (of )?burning)\b/i },

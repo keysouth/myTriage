@@ -40,6 +40,7 @@ export const REASON: Record<string, [string, string]> = {
   attachment_unreadable: ["Attachment couldn't be read", "Open the file and check it for details the label may have missed."],
   set_aside: ["Processing failed", "The message couldn't be processed after three tries."],
   shadow_mode: ["Trial mode", "Every message is reviewed during the trial."],
+  flood: ["Flood from one sender", "This sender went past the hourly limit, so the AI wasn't used. Only the safety rules labeled it."],
   crm_conflict: ["Details differ from the CRM", "Choose which value the CRM should keep, under “Sent on”."],
   crm_unclear: ["Several CRM contacts match", "Pick the right contact under “Sent on”."],
 };

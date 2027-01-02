@@ -3,7 +3,7 @@ import { labelProvider, textReader } from "@/lib/ai";
 import { db } from "@/lib/db";
 import { receiveEmailWebhook } from "@/lib/email-intake";
 import { resendInbox, resendVerifier } from "@/lib/resend";
-import { connectorsFromEnv, runDeliveries } from "@/lib/deliveries";
+import { connectorsFromEnv, deliverSoon } from "@/lib/deliveries";
 import { runJobs } from "@/lib/worker";
 
 export const runtime = "nodejs";
@@ -19,8 +19,8 @@ export async function POST(req: Request) {
     // Same as the form: label right after replying; /api/jobs/run is the backstop.
     after(() =>
       runJobs(db(), labelProvider(), { messageId: id, limit: 1, inbox, reader: textReader() })
-        // Then Slack and the CRM (Req5-R1: #urgent within two minutes).
-        .then(() => runDeliveries(db(), connectorsFromEnv(), { messageId: id }))
+        // Then Slack and the CRM (Req5-R1: #urgent within two minutes), and any alerts due.
+        .then(() => deliverSoon(db(), connectorsFromEnv(), id))
         .catch((e) => console.error("processing after intake failed", e)),
     );
   }

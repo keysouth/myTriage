@@ -14,6 +14,7 @@ export const REASON_TEXT: Record<string, string> = {
   customer_unclear: "Unclear customer match: several customers fit",
   attachment_unreadable: "An attachment couldn't be read",
   set_aside: "Processing failed and the message was set aside",
+  flood: "Past the hourly limit for one sender: held without the AI",
   crm_conflict: "The message's details differ from the CRM: choose which to keep",
   crm_unclear: "Several CRM contacts match: pick the right one",
   shadow_mode: "Shadow mode: every message is reviewed",

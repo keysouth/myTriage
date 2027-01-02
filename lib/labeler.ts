@@ -50,6 +50,8 @@ export type ReviewReason =
   | "other" | "disagrees_with_safety_rules" | "invalid_result" | "ai_unavailable"
   /** Several customers fit the sender (Req1-R4); added by the worker. */
   | "customer_unclear"
+  /** Past the hourly limit for one sender: the AI was not called (Req1-R8); added by the worker. */
+  | "flood"
   /** An attached file couldn't be read, such as a scanned PDF (Req2-R5); added by the worker. */
   | "attachment_unreadable";
 

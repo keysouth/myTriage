@@ -11,6 +11,19 @@ import { shadowMode } from "./review.ts";
 
 /** Req1-R7: after three failed tries a message is set aside (and, from milestone 4, an alert is sent). */
 export const MAX_ATTEMPTS = 3;
+/** Req1-R8: messages one customer may send in an hour before the rest skip the AI and wait for review. */
+export const floodLimit = () => Math.max(1, Number(process.env.FLOOD_LIMIT_PER_HOUR) || 10);
+
+/** Whether this message is past the hourly limit for its customer (counting itself). */
+async function isFlooding(db: Db, customerId: string, messageId: string): Promise<boolean> {
+  const [r] = await db.query<{ n: number }>(
+    `select count(*)::int as n from messages m
+      cross join (select received_at as at from messages where id = $2) this
+      where m.customer_id = $1 and m.received_at <= this.at and m.received_at > this.at - interval '1 hour'`,
+    [customerId, messageId]);
+  return r.n > floodLimit();
+}
+
 /** A job left 'running' this long is assumed lost (crash, timeout) and taken again. */
 const STALE_RUNNING = "5 minutes";
 
@@ -156,25 +169,30 @@ async function runOne(db: Db, provider: LabelProvider | null, inbox: EmailInbox 
   await linkThread(db, job.message_id, prepared.refs);
   const customer = await tieCustomer(db, job.message_id, m, prepared.given);
   const history = customer.customerId ? await customerHistory(db, customer.customerId, job.message_id) : [];
+  // Req1-R8: past the hourly limit the AI isn't called (it protects the AI bill); the safety
+  // rules still label the message, so an emergency in a flood is still urgent.
+  const flooding = customer.customerId ? await isFlooding(db, customer.customerId, job.message_id) : false;
+  const ai = flooding ? null : provider;
 
   let attachment = prepared.input.attachment;
   let unreadable = false;
   if (prepared.email?.attachments.length) {
     const download = inbox ? (id: string, a: string) => inbox.download(id, a) : null;
-    await storeAttachments(db, job.message_id, prepared.email.id, prepared.email.attachments, download, reader);
+    await storeAttachments(db, job.message_id, prepared.email.id, prepared.email.attachments, download, flooding ? null : reader);
     const files = await storedAttachments(db, job.message_id);
     attachment = attachmentBlock(files);
     unreadable = hasUnreadable(files);
   }
 
-  const d = await labelMessage({ ...prepared.input, attachment, history }, provider);
+  const d = await labelMessage({ ...prepared.input, attachment, history }, ai);
+  if (flooding) d.review = ["flood"];
   if (customer.match === "unclear") d.review.push("customer_unclear");
   if (unreadable) d.review.push("attachment_unreadable");
   // A phone found in the message text helps match this customer's next message.
   if (customer.customerId && !prepared.given.phone) {
     await addIdentity(db, customer.customerId, "phone", normalizePhone(d.contact.phone));
   }
-  const aiFailed = provider !== null && d.review.includes("ai_unavailable");
+  const aiFailed = ai !== null && d.review.includes("ai_unavailable");
   // Save the safety-rules label on the first failure too, so an urgent message is never held back.
   if (!aiFailed || job.attempts === 1) await saveLabel(db, job.message_id, d, prepared.given);
 

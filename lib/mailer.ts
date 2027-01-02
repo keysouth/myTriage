@@ -13,3 +13,17 @@ export async function sendLoginLink(to: string, url: string): Promise<void> {
   });
   if (error) throw new Error(error.message);
 }
+
+export type Mailer = (to: string[], subject: string, text: string, idempotencyKey: string) => Promise<void>;
+
+/** Sends alert emails (Req5-R5, and system alerts when Slack is down). */
+export function alertMailer(): Mailer | null {
+  const key = process.env.RESEND_API_KEY;
+  const from = process.env.MAIL_FROM;
+  if (!key || !from) return null;
+  const resend = new Resend(key);
+  return async (to, subject, text, idempotencyKey) => {
+    const { error } = await resend.emails.send({ from, to, subject, text }, { idempotencyKey });
+    if (error) throw new Error(error.message);
+  };
+}

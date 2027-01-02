@@ -1,0 +1,340 @@
+{
+  "set": "held_back",
+  "promptVersion": "label-v5",
+  "model": "gpt-6-luna",
+  "score": {
+    "set": "held_back",
+    "count": 15,
+    "missedUrgent": [],
+    "falseAlarms": [],
+    "falseAlarmRate": 0,
+    "typeAccuracy": 1,
+    "wrongType": [],
+    "passed": true,
+    "failures": []
+  },
+  "results": [
+    {
+      "id": "M02",
+      "type": "Repair",
+      "urgency": "Urgent",
+      "reason": "Gas safety rule fired: “faint smell like rotten eggs near the furnace” indicates a possible gas smell.",
+      "safety": [
+        {
+          "rule": "gas",
+          "matched": "rotten eggs"
+        }
+      ],
+      "review": [],
+      "ai": {
+        "type": "Repair",
+        "urgency": "Urgent"
+      },
+      "contact": {
+        "name": "Martin",
+        "phone": "555-0188",
+        "address": "17 Birch Court",
+        "problem": "Possible gas smell near the basement furnace"
+      },
+      "promptVersion": "label-v5",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "M04",
+      "type": "Quote",
+      "urgency": "Non-urgent",
+      "reason": "They want pricing for planned replacement before failure: “we'd like to replace it before it fails” and “Could you quote a tankless option and a standard tank?”",
+      "safety": [],
+      "review": [],
+      "ai": {
+        "type": "Quote",
+        "urgency": "Non-urgent"
+      },
+      "contact": {
+        "name": null,
+        "phone": "555-0117",
+        "address": "9 Willow Way",
+        "problem": "Quote for tankless and standard tank water heater replacement"
+      },
+      "promptVersion": "label-v5",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "M05",
+      "type": "Complaint",
+      "urgency": "Urgent",
+      "reason": "Complaint: “didn't fix the problem” and “I want this invoice reviewed before I pay it”; failed repair and disputed charge make this urgent.",
+      "safety": [],
+      "review": [],
+      "ai": {
+        "type": "Complaint",
+        "urgency": "Urgent"
+      },
+      "contact": {
+        "name": "Gary Lund",
+        "phone": null,
+        "address": "22 Cedar St.",
+        "problem": "Toilet is still running after the visit; requests an invoice review."
+      },
+      "promptVersion": "label-v5",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "M07",
+      "type": "Complaint",
+      "urgency": "Urgent",
+      "reason": "Complaint because “Nobody called back”; urgent because this is a follow-up after no response: “Following up on my message from last week.”",
+      "safety": [],
+      "review": [],
+      "ai": {
+        "type": "Complaint",
+        "urgency": "Urgent"
+      },
+      "contact": {
+        "name": null,
+        "phone": null,
+        "address": null,
+        "problem": "Worsening drip from kitchen faucet"
+      },
+      "promptVersion": "label-v5",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "M09",
+      "type": "Repair",
+      "urgency": "Urgent",
+      "reason": "No-heat safety rule fired: “18 degrees outside,” “I’m 81,” and “the house is at 54 degrees and dropping”; the furnace “stopped working last night.”",
+      "safety": [
+        {
+          "rule": "no heat",
+          "matched": "No heat"
+        }
+      ],
+      "review": [],
+      "ai": {
+        "type": "Repair",
+        "urgency": "Urgent"
+      },
+      "contact": {
+        "name": null,
+        "phone": "555-0109",
+        "address": "6 Spruce Hill Rd",
+        "problem": "Furnace stopped working; no heat and the house is getting colder."
+      },
+      "promptVersion": "label-v5",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "M11",
+      "type": "Complaint",
+      "urgency": "Urgent",
+      "reason": "Complaint because the technician “tracked mud through my living room and left without cleaning up”; urgent because a “ten years” customer wants to “speak to a manager.”",
+      "safety": [],
+      "review": [],
+      "ai": {
+        "type": "Complaint",
+        "urgency": "Urgent"
+      },
+      "contact": {
+        "name": null,
+        "phone": null,
+        "address": null,
+        "problem": "Complaint about technician leaving mud in the living room without cleaning up"
+      },
+      "promptVersion": "label-v5",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "M13",
+      "type": "Repair",
+      "urgency": "Urgent",
+      "reason": "Urgent because the outlet “sparked” and there’s “a burning smell”; safety rules fired for sparking and burning.",
+      "safety": [
+        {
+          "rule": "sparking",
+          "matched": "sparking"
+        }
+      ],
+      "review": [],
+      "ai": {
+        "type": "Repair",
+        "urgency": "Urgent"
+      },
+      "contact": {
+        "name": null,
+        "phone": "555-0131",
+        "address": "48 Poplar St",
+        "problem": "Sparking outlet behind the fridge with a burning smell"
+      },
+      "promptVersion": "label-v5",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "M15",
+      "type": "Quote",
+      "urgency": "Non-urgent",
+      "reason": "They ask for a price and timeline for a planned panel upgrade: “We're adding an EV charger” and “Can you give us a price and timeline?”",
+      "safety": [],
+      "review": [],
+      "ai": {
+        "type": "Quote",
+        "urgency": "Non-urgent"
+      },
+      "contact": {
+        "name": null,
+        "phone": null,
+        "address": "77 Laurel Dr.",
+        "problem": "Price and timeline for a 200-amp panel upgrade"
+      },
+      "promptVersion": "label-v5",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "M17",
+      "type": "Repair",
+      "urgency": "Non-urgent",
+      "reason": "Repair: the disposal is malfunctioning—“hums but won't spin.” No urgent safety or property risk is described.",
+      "safety": [],
+      "review": [],
+      "ai": {
+        "type": "Repair",
+        "urgency": "Non-urgent"
+      },
+      "contact": {
+        "name": null,
+        "phone": "555-0124",
+        "address": "30 Hemlock Rd",
+        "problem": "Garbage disposal hums but will not spin after reset"
+      },
+      "promptVersion": "label-v5",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "M18",
+      "type": "Other",
+      "urgency": "Non-urgent",
+      "reason": "This is a vendor offer, not a service request: “we're a regional distributor offering 15% off PEX and copper fittings” and “Can I send our catalog?”",
+      "safety": [],
+      "review": [
+        "other"
+      ],
+      "ai": {
+        "type": "Other",
+        "urgency": "Non-urgent"
+      },
+      "contact": {
+        "name": null,
+        "phone": null,
+        "address": null,
+        "problem": null
+      },
+      "promptVersion": "label-v5",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "M20",
+      "type": "Repair",
+      "urgency": "Urgent",
+      "reason": "Carbon monoxide alarm safety rule fired: “Our CO detector keeps going off near the furnace.”",
+      "safety": [
+        {
+          "rule": "carbon monoxide",
+          "matched": "Carbon monoxide"
+        }
+      ],
+      "review": [],
+      "ai": {
+        "type": "Repair",
+        "urgency": "Urgent"
+      },
+      "contact": {
+        "name": null,
+        "phone": "555-0193",
+        "address": "5 Aspen Way",
+        "problem": "Furnace check requested because the CO detector keeps going off nearby."
+      },
+      "promptVersion": "label-v5",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "M21",
+      "type": "Quote",
+      "urgency": "Non-urgent",
+      "reason": "The customer requests a quote for planned plumbing work: “moving the shower and adding a second sink.”",
+      "safety": [],
+      "review": [],
+      "ai": {
+        "type": "Quote",
+        "urgency": "Non-urgent"
+      },
+      "contact": {
+        "name": null,
+        "phone": null,
+        "address": null,
+        "problem": "Quote for moving the shower and adding a second sink"
+      },
+      "promptVersion": "label-v5",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "M22",
+      "type": "Billing",
+      "urgency": "Non-urgent",
+      "reason": "Billing: the customer requests a receipt, saying “I need it for the energy tax credit.” No urgent billing or safety issue is mentioned.",
+      "safety": [],
+      "review": [],
+      "ai": {
+        "type": "Billing",
+        "urgency": "Non-urgent"
+      },
+      "contact": {
+        "name": null,
+        "phone": null,
+        "address": null,
+        "problem": "Receipt for the heat pump installed in October"
+      },
+      "promptVersion": "label-v5",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "M23",
+      "type": "Complaint",
+      "urgency": "Urgent",
+      "reason": "The repair failed: “Still no hot water after Tuesday's visit”; the customer disputes payment because it still does not work: “I'm not paying that invoice until it works.”",
+      "safety": [],
+      "review": [],
+      "ai": {
+        "type": "Complaint",
+        "urgency": "Urgent"
+      },
+      "contact": {
+        "name": null,
+        "phone": null,
+        "address": "14 Sycamore St.",
+        "problem": "Hot water still not working after Tuesday's visit"
+      },
+      "promptVersion": "label-v5",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "M25",
+      "type": "Repair",
+      "urgency": "Non-urgent",
+      "reason": "Repair because there is a leak: “a small puddle under the water heater”; the reported amount is “maybe a cup of water a day,” with no immediate safety or property risk described.",
+      "safety": [],
+      "review": [],
+      "ai": {
+        "type": "Repair",
+        "urgency": "Non-urgent"
+      },
+      "contact": {
+        "name": null,
+        "phone": "555-0137",
+        "address": "88 Maple Row",
+        "problem": "Small leak under the water heater"
+      },
+      "promptVersion": "label-v5",
+      "model": "gpt-6-luna"
+    }
+  ]
+}

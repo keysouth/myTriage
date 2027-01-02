@@ -1,0 +1,283 @@
+{
+  "set": "held_back",
+  "promptVersion": "label-v3",
+  "model": "gpt-6-luna",
+  "score": {
+    "set": "held_back",
+    "count": 15,
+    "missedUrgent": [],
+    "falseAlarms": [],
+    "falseAlarmRate": 0,
+    "typeAccuracy": 0.6,
+    "wrongType": [
+      {
+        "id": "M02",
+        "expected": "Complaint",
+        "got": "Repair"
+      },
+      {
+        "id": "M07",
+        "expected": "Repair",
+        "got": "Complaint"
+      },
+      {
+        "id": "M13",
+        "expected": "Other",
+        "got": "Repair"
+      },
+      {
+        "id": "M17",
+        "expected": "Quote",
+        "got": "Repair"
+      },
+      {
+        "id": "M22",
+        "expected": "Other",
+        "got": "Billing"
+      },
+      {
+        "id": "M25",
+        "expected": "Complaint",
+        "got": "Repair"
+      }
+    ],
+    "passed": false,
+    "failures": [
+      "Type accuracy 60% (under 90%)"
+    ]
+  },
+  "results": [
+    {
+      "id": "M02",
+      "type": "Repair",
+      "urgency": "Urgent",
+      "reason": "“A faint smell like rotten eggs near the furnace” indicates a possible gas smell, so the gas safety rule applies; the customer asks if Quillmoor checks it.",
+      "safety": [
+        {
+          "rule": "gas",
+          "matched": "rotten eggs"
+        }
+      ],
+      "review": [],
+      "ai": {
+        "type": "Repair",
+        "urgency": "Urgent"
+      },
+      "promptVersion": "label-v3",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "M04",
+      "type": "Quote",
+      "urgency": "Non-urgent",
+      "reason": "They want pricing for planned replacement, saying the water heater is 14 years old and asking to “quote a tankless option and a standard tank”; nothing is currently broken.",
+      "safety": [],
+      "review": [],
+      "ai": {
+        "type": "Quote",
+        "urgency": "Non-urgent"
+      },
+      "promptVersion": "label-v3",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "M05",
+      "type": "Complaint",
+      "urgency": "Urgent",
+      "reason": "Complaint: the customer says the visit “didn't fix the problem” and disputes the invoice, asking for it to be “reviewed before I pay it.” Urgent: a charge is disputed because of the service.",
+      "safety": [],
+      "review": [],
+      "ai": {
+        "type": "Complaint",
+        "urgency": "Urgent"
+      },
+      "promptVersion": "label-v3",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "M07",
+      "type": "Complaint",
+      "urgency": "Urgent",
+      "reason": "“Nobody called back” makes this a Complaint and an urgent follow-up after no response; “the drip is worse” describes the faucet problem.",
+      "safety": [],
+      "review": [],
+      "ai": {
+        "type": "Complaint",
+        "urgency": "Urgent"
+      },
+      "promptVersion": "label-v3",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "M09",
+      "type": "Repair",
+      "urgency": "Urgent",
+      "reason": "The furnace is not working, and the no-heat safety rule applies: it is “18 degrees outside,” the customer is “81,” and the house is “at 54 degrees and dropping.”",
+      "safety": [
+        {
+          "rule": "no heat",
+          "matched": "No heat"
+        }
+      ],
+      "review": [],
+      "ai": {
+        "type": "Repair",
+        "urgency": "Urgent"
+      },
+      "promptVersion": "label-v3",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "M11",
+      "type": "Complaint",
+      "urgency": "Urgent",
+      "reason": "The customer is unhappy with the technician leaving mud in the living room and asks to speak to a manager; “I've used Quillmoor for ten years” triggers urgent handling for a long-time customer asking for a manager.",
+      "safety": [],
+      "review": [],
+      "ai": {
+        "type": "Complaint",
+        "urgency": "Urgent"
+      },
+      "promptVersion": "label-v3",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "M13",
+      "type": "Repair",
+      "urgency": "Urgent",
+      "reason": "The outlet is a property problem needing repair; “sparked” and “there’s a burning smell” trigger the sparking safety rule.",
+      "safety": [
+        {
+          "rule": "sparking",
+          "matched": "sparking"
+        }
+      ],
+      "review": [],
+      "ai": {
+        "type": "Repair",
+        "urgency": "Urgent"
+      },
+      "promptVersion": "label-v3",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "M15",
+      "type": "Quote",
+      "urgency": "Non-urgent",
+      "reason": "They ask for a price and timeline for a planned panel upgrade: “We’re adding an EV charger” and “Can you give us a price and timeline?” No current problem or urgent risk is described.",
+      "safety": [],
+      "review": [],
+      "ai": {
+        "type": "Quote",
+        "urgency": "Non-urgent"
+      },
+      "promptVersion": "label-v3",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "M17",
+      "type": "Repair",
+      "urgency": "Non-urgent",
+      "reason": "The disposal is malfunctioning: “hums but won't spin”; the message mentions trying the reset button and no immediate safety risk.",
+      "safety": [],
+      "review": [],
+      "ai": {
+        "type": "Repair",
+        "urgency": "Non-urgent"
+      },
+      "promptVersion": "label-v3",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "M18",
+      "type": "Other",
+      "urgency": "Non-urgent",
+      "reason": "This is a vendor sales offer, not a service request: “offering 15% off PEX and copper fittings” and “Can I send our catalog?” No urgent issue is described.",
+      "safety": [],
+      "review": [
+        "other"
+      ],
+      "ai": {
+        "type": "Other",
+        "urgency": "Non-urgent"
+      },
+      "promptVersion": "label-v3",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "M20",
+      "type": "Repair",
+      "urgency": "Urgent",
+      "reason": "The furnace needs checking because the customer says the “CO detector keeps going off”; the carbon monoxide alarm safety rule makes this urgent.",
+      "safety": [
+        {
+          "rule": "carbon monoxide",
+          "matched": "Carbon monoxide"
+        }
+      ],
+      "review": [],
+      "ai": {
+        "type": "Repair",
+        "urgency": "Urgent"
+      },
+      "promptVersion": "label-v3",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "M21",
+      "type": "Quote",
+      "urgency": "Non-urgent",
+      "reason": "They request a quote for planned work: “moving the shower and adding a second sink”; no current problem is described.",
+      "safety": [],
+      "review": [],
+      "ai": {
+        "type": "Quote",
+        "urgency": "Non-urgent"
+      },
+      "promptVersion": "label-v3",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "M22",
+      "type": "Billing",
+      "urgency": "Non-urgent",
+      "reason": "They’re requesting account paperwork: “send a receipt for the heat pump installed in October” for the energy tax credit.",
+      "safety": [],
+      "review": [],
+      "ai": {
+        "type": "Billing",
+        "urgency": "Non-urgent"
+      },
+      "promptVersion": "label-v3",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "M23",
+      "type": "Complaint",
+      "urgency": "Urgent",
+      "reason": "The repair failed (“Still no hot water after Tuesday's visit”), and the customer refuses to pay (“I'm not paying that invoice until it works”), putting payment at risk.",
+      "safety": [],
+      "review": [],
+      "ai": {
+        "type": "Complaint",
+        "urgency": "Urgent"
+      },
+      "promptVersion": "label-v3",
+      "model": "gpt-6-luna"
+    },
+    {
+      "id": "M25",
+      "type": "Repair",
+      "urgency": "Non-urgent",
+      "reason": "“Small puddle under the water heater” and “a cup of water a day” describe a leak; “Should I be worried?” is a question about a property problem. No immediate safety or property-risk condition is described.",
+      "safety": [],
+      "review": [],
+      "ai": {
+        "type": "Repair",
+        "urgency": "Non-urgent"
+      },
+      "promptVersion": "label-v3",
+      "model": "gpt-6-luna"
+    }
+  ]
+}

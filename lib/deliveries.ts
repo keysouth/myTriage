@@ -79,7 +79,7 @@ interface StepResult {
 interface Row { id: string; message_id: string; target: Target; version: number; attempts: number; remote_id: string | null; sent: Record<string, unknown> | null }
 
 const saveSent = (db: Db, id: string, remoteId: string, sent: unknown) =>
-  db.query(`update deliveries set remote_id = $2, sent = $3::jsonb, updated_at = now() where id = $1`, [id, remoteId, JSON.stringify(sent)]);
+  db.query(`update deliveries set remote_id = $2, sent = $3::text::jsonb, updated_at = now() where id = $1`, [id, remoteId, JSON.stringify(sent)]);
 
 /**
  * Req5-R1, Req6-R2, Req7-R5: an urgent message is posted to #urgent once it is reviewed,
@@ -219,7 +219,7 @@ export async function runDeliveries(
       // If the message was queued again while this ran, leave it queued for another pass.
       await db.query(
         `update deliveries set status = case when version = $2 then $3 else 'queued' end,
-                hold_reason = $4, detail = $5::jsonb, last_error = $6, first_failed_at = null,
+                hold_reason = $4, detail = $5::text::jsonb, last_error = $6, first_failed_at = null,
                 locked_at = null, updated_at = now()
           where id = $1`,
         [row.id, row.version, r.status, r.holdReason ?? null, r.detail === undefined ? null : JSON.stringify(r.detail), r.note ?? null],

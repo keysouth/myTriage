@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { recentMessages, type MessageRow } from "@/lib/intake";
 import { requireStaff } from "@/lib/session";
 import { prepare } from "@/lib/worker";
+import { fmt, LabelBadge } from "../ui";
 
 /** What the message says, readable: sender, subject and text. Falls back to the raw body. */
 function Summary({ r }: { r: MessageRow }) {
@@ -12,9 +13,8 @@ function Summary({ r }: { r: MessageRow }) {
     return (
       <div>
         <div><strong>{who}</strong></div>
-        {p.input.subject ? <div>Subject: {p.input.subject}</div> : null}
-        <div style={{ whiteSpace: "pre-wrap", wordBreak: "break-word" }}>{p.input.message.slice(0, 600)}</div>
-        {p.input.attachment ? <small>Attachments: {p.input.attachment}</small> : null}
+        {p.input.subject ? <div>{p.input.subject}</div> : null}
+        <div className="small" style={{ whiteSpace: "pre-wrap", wordBreak: "break-word" }}>{p.input.message.slice(0, 300)}{p.input.message.length > 300 ? "…" : ""}</div>
       </div>
     );
   } catch {
@@ -30,51 +30,48 @@ export default async function MessagesPage() {
   await requireStaff(); // customer details are for signed-in staff only (Req7-R2)
   const rows = await recentMessages(db());
   return (
-    <>
-      <h1>All messages</h1>
-      <p><Link href="/contact">Open the contact form</Link></p>
+    <div className="page">
+      <div className="page-head">
+        <h1>All messages</h1>
+        <Link href="/contact" className="small">Open the website contact form</Link>
+      </div>
       {rows.length === 0 ? (
-        <p>No messages yet.</p>
+        <p className="empty">No messages yet.</p>
       ) : (
-        <table style={{ width: "100%", borderCollapse: "collapse" }}>
+        <table className="table">
           <thead>
-            <tr style={{ textAlign: "left" }}>
-              <th>Received</th><th>Source</th><th>Message</th><th>Customer</th><th>Label</th><th>Status</th>
-            </tr>
+            <tr><th>Received</th><th>Message</th><th>Customer</th><th>Label</th><th>Status</th></tr>
           </thead>
           <tbody>
             {rows.map((r) => (
-              <tr key={r.id} id={r.id} style={{ borderTop: "1px solid #ddd", verticalAlign: "top" }}>
-                <td><Link href={`/messages/${r.id}`}>{new Date(r.received_at).toLocaleString()}</Link><br /><small>{short(r.id)}</small></td>
-                <td>{r.source}</td>
+              <tr key={r.id} id={r.id}>
+                <td style={{ whiteSpace: "nowrap" }}>
+                  <Link href={`/messages/${r.id}`}>{fmt(r.received_at)}</Link>
+                  <div className="small">{r.source === "form" ? "Web form" : "Email"} · #{short(r.id)}</div>
+                </td>
                 <td>
-                  {r.reply_to_id ? <div><small>Reply to <Link href={`/messages/${r.reply_to_id}`}>{short(r.reply_to_id)}</Link></small></div> : null}
+                  {r.reply_to_id ? <div className="small">Reply to <Link href={`/messages/${r.reply_to_id}`}>#{short(r.reply_to_id)}</Link></div> : null}
                   <Summary r={r} />
                 </td>
                 <td>
-                  {r.customer_match === "unclear" ? <strong>Unclear: needs a person</strong>
-                    : r.customer_id ? <>{r.customer_match === "new" ? "New" : "Known"} customer <small>{short(r.customer_id)}</small></>
+                  {r.customer_match === "unclear" ? <span className="tag urgent">Unclear</span>
+                    : r.customer_id ? <span className="small">{r.customer_match === "new" ? "New" : "Known"} customer</span>
                     : "-"}
                 </td>
                 <td>
                   {r.urgency ? (
                     <>
-                      <strong style={{ color: r.urgency === "Urgent" ? "#b00020" : undefined }}>
-                        {r.type ?? "Unlabeled"} · {r.urgency}
-                      </strong>
-                      <div>{r.reason}</div>
-                      {r.contact_name || r.problem ? <div><em>{[r.contact_name, r.problem].filter(Boolean).join(": ")}</em></div> : null}
-                      {r.review?.length ? <div>Review: {r.review.join(", ")}</div> : null}
-                      <small>{r.prompt_version} · {r.model ?? "no AI"}</small>
+                      <LabelBadge type={r.type} urgency={r.urgency} />
+                      {r.problem ? <div className="small" style={{ marginTop: 4 }}>{r.problem}</div> : null}
                     </>
-                  ) : "-"}
+                  ) : <span className="small">Not labeled</span>}
                 </td>
-                <td>{r.job_status ?? "-"}</td>
+                <td className="small">{r.job_status ?? "-"}</td>
               </tr>
             ))}
           </tbody>
         </table>
       )}
-    </>
+    </div>
   );
 }

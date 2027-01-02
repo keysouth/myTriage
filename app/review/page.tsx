@@ -1,73 +1,87 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { decisionLog, REASON_TEXT, reviewQueue, shadowMode } from "@/lib/review";
+import { decisionLog, messageDetail, reviewQueue } from "@/lib/review";
 import { requireStaff } from "@/lib/session";
-import { fmt, LabelBadge, row, short, table } from "../ui";
+import MessageView from "../messages/[id]/MessageView";
+import { fmt, LabelBadge, reasonTitle, waiting } from "../ui";
 
 export const dynamic = "force-dynamic";
 
-const tab = (active: boolean) => ({
-  padding: "6px 14px", border: "1px solid #ccc", borderBottom: active ? "2px solid #1d76db" : "1px solid #ccc",
-  fontWeight: active ? 700 : 400, textDecoration: "none", color: "inherit",
-});
+// Req7-R1: the review queue and the decision log on one screen. The queue is a list on the
+// left and the chosen message on the right, as in the review-screen prototype.
+export default async function ReviewPage({ searchParams }: { searchParams: Promise<{ tab?: string; id?: string }> }) {
+  const staff = await requireStaff();
+  const { tab, id } = await searchParams;
+  if (tab === "log") return <Log />;
 
-// Req7-R1: the review queue and the decision log as two tabs on one screen.
-export default async function ReviewPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
-  await requireStaff();
-  const showLog = (await searchParams).tab === "log";
   const queue = await reviewQueue(db());
-  return (
-    <>
-      <h1>Review</h1>
-      {shadowMode() ? <p><em>Shadow mode is on: every message waits for a person.</em></p> : null}
-      <nav style={{ display: "flex", gap: 4, marginBottom: 16 }}>
-        <Link href="/review" style={tab(!showLog)}>Queue ({queue.length})</Link>
-        <Link href="/review?tab=log" style={tab(showLog)}>Decision log</Link>
-      </nav>
-      {showLog ? <Log /> : <Queue items={queue} />}
-    </>
-  );
-}
+  const selId = id ?? queue[0]?.id;
+  const d = selId ? await messageDetail(db(), selId) : null;
+  const at = queue.findIndex((q) => q.id === selId);
+  // After a decision, go on to the next item (or the one before, at the end of the list).
+  const next = at >= 0 ? (queue[at + 1] ?? queue[at - 1]) : undefined;
 
-function Queue({ items }: { items: Awaited<ReturnType<typeof reviewQueue>> }) {
-  if (!items.length) return <p>Nothing waiting.</p>;
   return (
-    <table style={table}>
-      <thead><tr style={{ textAlign: "left" }}><th>Received</th><th>Label</th><th>Why it&apos;s here</th><th>Summary</th></tr></thead>
-      <tbody>
-        {items.map((i) => (
-          <tr key={i.id} style={row}>
-            <td><Link href={`/messages/${i.id}`}>{fmt(i.received_at)}</Link><br /><small>{i.source} · {short(i.id)}</small></td>
-            <td><LabelBadge type={i.type} urgency={i.urgency} /></td>
-            <td><ul style={{ margin: 0, paddingLeft: 18 }}>{i.review.map((r) => <li key={r}>{REASON_TEXT[r] ?? r}</li>)}</ul></td>
-            <td>{[i.contact_name, i.problem].filter(Boolean).join(": ") || <em>{i.last_error ?? "-"}</em>}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <div className={`split ${id ? "has-sel" : ""}`}>
+      <nav className="queue" aria-label="Review queue">
+        <div className="queue-head">{queue.length} waiting · urgent first, then oldest</div>
+        {queue.length ? queue.map((q) => (
+          <Link key={q.id} href={`/review?id=${q.id}`} className="qrow" aria-current={q.id === selId ? "true" : undefined}>
+            <span className="top"><span>{q.contact_name ?? (q.source === "form" ? "Web form" : "Email")}</span><span>waiting {waiting(q.received_at)}</span></span>
+            <strong>{q.problem ?? q.last_error ?? "No summary"}</strong>
+            <LabelBadge type={q.type} urgency={q.urgency} />
+            <div className="why">{q.review.map(reasonTitle).join(" · ")}</div>
+          </Link>
+        )) : (
+          <div className="empty"><h2>Nothing to review</h2><p>New messages that need a person will show here.</p></div>
+        )}
+      </nav>
+      <section className="pane" aria-label="Message">
+        <Link href="/review" className="btn back">Back to the list</Link>
+        {d ? (
+          <MessageView
+            d={d}
+            manager={staff.role === "manager"}
+            reasons={queue[at]?.review ?? []}
+            nextHref={next ? `/review?id=${next.id}` : "/review"}
+          />
+        ) : (
+          <div className="empty"><h2>All caught up</h2><p>Open the <Link href="/review?tab=log">decision log</Link> to see what was decided.</p></div>
+        )}
+      </section>
+    </div>
   );
 }
 
 async function Log() {
   const log = await decisionLog(db());
-  if (!log.length) return <p>No decisions yet.</p>;
   return (
-    <table style={table}>
-      <thead><tr style={{ textAlign: "left" }}><th>When</th><th>Who</th><th>AI said</th><th>Decision</th><th>Why</th></tr></thead>
-      <tbody>
-        {log.map((e) => (
-          <tr key={e.id} style={row}>
-            <td><Link href={`/messages/${e.message_id}`}>{fmt(e.created_at)}</Link></td>
-            <td>{e.staff}</td>
-            <td>
-              {e.ai_urgency ? <LabelBadge type={e.ai_type} urgency={e.ai_urgency} /> : <em>No AI label</em>}
-              {e.prompt_version ? <div><small>{e.prompt_version}</small></div> : null}
-            </td>
-            <td>{e.action === "approve" ? "Approved " : "Corrected to "}<LabelBadge type={e.type} urgency={e.urgency} /></td>
-            <td>{e.note ?? ""}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <div className="page">
+      <div className="page-head">
+        <h1>Decision log</h1>
+        <p className="small">Every decision is kept. A later correction adds a new line and never replaces the old one.</p>
+      </div>
+      {log.length ? (
+        <table className="table">
+          <thead><tr><th>When</th><th>Message</th><th>AI said</th><th>Final label</th><th>Decided by</th><th>Note</th></tr></thead>
+          <tbody>
+            {log.map((e) => {
+              const changed = e.type !== e.ai_type || e.urgency !== e.ai_urgency;
+              return (
+                <tr key={e.id}>
+                  <td>{fmt(e.created_at)}</td>
+                  <td><Link href={`/messages/${e.message_id}`}>{e.problem ?? "Message"}</Link><div className="small">{e.contact_name ?? ""}</div></td>
+                  <td>{e.ai_urgency ? <LabelBadge type={e.ai_type} urgency={e.ai_urgency} /> : <span className="none">No AI label</span>}
+                    {e.prompt_version ? <div className="small">{e.prompt_version}</div> : null}</td>
+                  <td><LabelBadge type={e.type} urgency={e.urgency} /><div className="small">{e.action === "approve" ? "Approved" : changed ? "Corrected" : "Unchanged"}</div></td>
+                  <td>{e.staff}</td>
+                  <td>{e.note ?? <span className="small">None</span>}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      ) : <p className="empty">No decisions yet.</p>}
+    </div>
   );
 }

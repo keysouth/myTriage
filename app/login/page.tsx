@@ -8,11 +8,11 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   if (await currentStaff()) redirect("/review");
   const { expired } = await searchParams;
   return (
-    <>
+    <div className="signin">
       <h1>Sign in</h1>
-      {expired ? <p style={{ color: "#b00020" }}>That link was already used or has expired. Ask for a new one.</p> : null}
-      <p>Only invited Quillmoor staff can sign in.</p>
+      {expired ? <p className="msg-err">That link was already used or has expired. Ask for a new one.</p> : null}
+      <p className="small">Only invited Quillmoor staff can sign in.</p>
       <LoginForm />
-    </>
+    </div>
   );
 }

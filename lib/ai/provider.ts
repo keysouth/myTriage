@@ -14,3 +14,10 @@ export interface LabelProvider {
   /** Returns the model's answer as parsed JSON. Throws if the call fails. */
   complete(req: LabelRequest): Promise<unknown>;
 }
+
+/** Reads the text of a scanned PDF or a photo (Req2-R5, decision 2027-01-01: the AI reads scans). */
+export interface TextReader {
+  readonly model: string;
+  /** The text on the pages, or "" if there is none. Throws if the call fails. */
+  read(file: { bytes: Uint8Array; contentType: string; filename: string | null }): Promise<string>;
+}

@@ -1,7 +1,7 @@
 import { createHmac, randomBytes, randomUUID } from "node:crypto";
 import { Resend } from "resend";
 import { describe, expect, it } from "vitest";
-import type { LabelProvider } from "@/lib/ai/provider";
+import type { LabelProvider, TextReader } from "@/lib/ai/provider";
 import { emailBody, normalizeMessageId, parseFrom, receivedEmail, sender, threadRefs, type EmailInbox } from "@/lib/email";
 import { receiveEmailWebhook, type VerifyWebhook } from "@/lib/email-intake";
 import { runJobs } from "@/lib/worker";
@@ -121,11 +121,11 @@ const ok: LabelProvider = {
   },
 };
 
-async function receive(db: Awaited<ReturnType<typeof testDb>>, e: ReturnType<typeof email>) {
+async function receive(db: Awaited<ReturnType<typeof testDb>>, e: ReturnType<typeof email>, reader: TextReader | null = null) {
   const body = event(e.id);
   const r = await receiveEmailWebhook(db, inboxOf(e), verify, body, signed(body));
   if (!("saved" in r)) throw new Error(`not saved: ${JSON.stringify(r)}`);
-  await runJobs(db, ok, { messageId: r.saved.id, inbox: inboxOf(e) });
+  await runJobs(db, ok, { messageId: r.saved.id, inbox: inboxOf(e), reader });
   return r.saved.id;
 }
 
@@ -231,6 +231,74 @@ describe("email attachments (Req2-R4, Req2-R5)", () => {
     expect(prompts[0]).toContain("--- scan.pdf (scanned or image-only PDF: no text could be read)");
     const [l] = await db.query<{ review: string[] }>("select review from labels where message_id = $1", [id]);
     expect(l.review).toContain("attachment_unreadable");
+  });
+
+  // Req2-R5 with decision A (2027-01-01): the AI reads scans and photos.
+  const reads: { contentType: string; filename: string | null }[] = [];
+  const reader = (answer: string | Error): TextReader => ({
+    model: "fake-reader",
+    async read(f) {
+      reads.push({ contentType: f.contentType, filename: f.filename });
+      if (answer instanceof Error) throw answer;
+      return answer;
+    },
+  });
+  const scanned = "SERVICE REQUEST\nName: Rosa Diaz\nProblem: furnace makes a banging noise";
+
+  it("has the AI read a scanned PDF, and passes its text to the labeler without review", async () => {
+    const db = await testDb();
+    files.set("s2", makePdf(null));
+    prompts.length = 0; reads.length = 0;
+    const id = await receive(db, email({ text: "Form attached.", attachments: [attach("s2", "scan.pdf")] }), reader(scanned));
+    expect(reads).toEqual([{ contentType: "application/pdf", filename: "scan.pdf" }]);
+    const [a] = await db.query<{ read_status: string; read_by: string; text: string }>("select read_status, read_by, text from attachments where message_id = $1", [id]);
+    expect(a).toEqual({ read_status: "read", read_by: "fake-reader", text: scanned });
+    expect(prompts[0]).toContain("--- scan.pdf\nSERVICE REQUEST");
+    const [l] = await db.query<{ review: string[] }>("select review from labels where message_id = $1", [id]);
+    expect(l.review).not.toContain("attachment_unreadable");
+  });
+
+  it("has the AI read a photo of a form", async () => {
+    const db = await testDb();
+    files.set("p1", new Uint8Array([0xff, 0xd8, 0xff, 0xe0]));
+    reads.length = 0;
+    const id = await receive(db, email({ attachments: [attach("p1", "IMG_2041.jpg", "image/jpeg")] }), reader(scanned));
+    expect(reads[0].contentType).toBe("image/jpeg");
+    const [a] = await db.query<{ read_status: string }>("select read_status from attachments where message_id = $1", [id]);
+    expect(a.read_status).toBe("read");
+  });
+
+  it("sends the file to review when the AI finds no text or fails, and still labels the message", async () => {
+    for (const answer of ["", new Error("OpenAI 503")]) {
+      const db = await testDb();
+      files.set("s3", makePdf(null));
+      const id = await receive(db, email({ attachments: [attach("s3", "scan.pdf")] }), reader(answer));
+      const [a] = await db.query<{ read_status: string; read_by: string | null }>("select read_status, read_by from attachments where message_id = $1", [id]);
+      expect(a).toEqual({ read_status: "no_text", read_by: null });
+      const [l] = await db.query<{ review: string[]; urgency: string }>("select review, urgency from labels where message_id = $1", [id]);
+      expect(l.review).toContain("attachment_unreadable");
+      expect(l.urgency).toBe("Urgent"); // "No heat" in the body: the file never holds that up
+    }
+  });
+
+  it("doesn't send long scans to the AI, to keep the bill down", async () => {
+    const db = await testDb();
+    files.set("s4", makePdf(null, 6));
+    reads.length = 0;
+    const id = await receive(db, email({ attachments: [attach("s4", "big-scan.pdf")] }), reader(scanned));
+    expect(reads).toEqual([]);
+    const [a] = await db.query<{ read_status: string }>("select read_status from attachments where message_id = $1", [id]);
+    expect(a.read_status).toBe("no_text");
+  });
+
+  it("marks typed PDFs as read by code, without calling the AI", async () => {
+    const db = await testDb();
+    files.set("t1", makePdf(["Service request form", "Name: Rosa Diaz", "Problem: dripping tap"]));
+    reads.length = 0;
+    const id = await receive(db, email({ attachments: [attach("t1", "typed.pdf")] }), reader(scanned));
+    expect(reads).toEqual([]);
+    const [a] = await db.query<{ read_by: string }>("select read_by from attachments where message_id = $1", [id]);
+    expect(a.read_by).toBe("code");
   });
 
   it("ignores inline images such as a logo in the signature", async () => {

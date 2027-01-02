@@ -1,6 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
-import { labelProvider } from "@/lib/ai";
+import { labelProvider, textReader } from "@/lib/ai";
 import { db } from "@/lib/db";
 import { resendInbox } from "@/lib/resend";
 import { connectorsFromEnv, runDeliveries } from "@/lib/deliveries";
@@ -28,6 +28,7 @@ export async function GET(req: Request) {
     limit: 20,
     // Needed only for email attachments; without it those jobs retry and are set aside.
     inbox: process.env.RESEND_API_KEY ? resendInbox() : null,
+    reader: textReader(),
   });
   // Then anything waiting to go to Slack or the CRM, including retries after an outage.
   const deliveries = await runDeliveries(db(), connectorsFromEnv(), { limit: 40 });

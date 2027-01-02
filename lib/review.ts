@@ -89,6 +89,8 @@ export interface LogEntry {
   label_type: MessageType | null;
   label_urgency: Urgency | null;
   prompt_version: string | null;
+  contact_name: string | null;
+  problem: string | null;
 }
 
 /** Req7-R6: every decision with the AI's label next to it, newest first. */
@@ -96,7 +98,8 @@ export function decisionLog(db: Db, limit = 200): Promise<LogEntry[]> {
   return db.query<LogEntry>(
     `select d.id::text, d.created_at, d.message_id, d.action, d.type, d.urgency, d.note,
             coalesce(s.name, s.email) as staff,
-            l.ai_type, l.ai_urgency, l.type as label_type, l.urgency as label_urgency, l.prompt_version
+            l.ai_type, l.ai_urgency, l.type as label_type, l.urgency as label_urgency, l.prompt_version,
+            l.contact_name, l.problem
        from decisions d
        join staff s on s.id = d.staff_id
        left join labels l on l.id = d.label_id
@@ -157,10 +160,10 @@ export async function finalLabel(db: Db, messageId: string): Promise<{ type: str
 export interface MessageDetail {
   message: { id: string; source: string; raw_body: string; received_at: Date; customer_id: string | null; customer_match: string | null; reply_to_id: string | null };
   job: { status: string; attempts: number; last_error: string | null } | null;
-  labels: Array<{ id: string; created_at: Date; type: string | null; urgency: string; reason: string; review: string[]; ai_type: string | null; ai_urgency: string | null;
+  labels: Array<{ id: string; created_at: Date; type: string | null; urgency: string; reason: string; review: string[]; safety: { rule: string; matched: string }[]; ai_type: string | null; ai_urgency: string | null;
     contact_name: string | null; contact_email: string | null; contact_phone: string | null; contact_address: string | null; problem: string | null;
     prompt_version: string; model: string | null; error: string | null }>;
-  attachments: Array<{ id: string; filename: string | null; content_type: string; size: number | null; read_status: string; text: string | null; stored: boolean }>;
+  attachments: Array<{ id: string; filename: string | null; content_type: string; size: number | null; read_status: string; read_by: string | null; text: string | null; stored: boolean }>;
   decisions: Array<{ id: string; created_at: Date; action: string; type: string | null; urgency: string; note: string | null; staff: string }>;
   replies: Array<{ id: string; received_at: Date }>;
   customerMessages: Array<{ id: string; received_at: Date; source: string; type: string | null; urgency: string | null; problem: string | null }>;
@@ -175,11 +178,11 @@ export async function messageDetail(db: Db, id: string): Promise<MessageDetail |
   const [job] = await db.query<NonNullable<MessageDetail["job"]>>(
     `select status, attempts, last_error from jobs where message_id = $1 and kind = 'process'`, [id]);
   const labels = await db.query<MessageDetail["labels"][number]>(
-    `select id::text, created_at, type, urgency, reason, review, ai_type, ai_urgency, contact_name, contact_email, contact_phone,
+    `select id::text, created_at, type, urgency, reason, review, safety, ai_type, ai_urgency, contact_name, contact_email, contact_phone,
             contact_address, problem, prompt_version, model, error
        from labels where message_id = $1 order by created_at desc, id desc`, [id]);
   const attachments = await db.query<MessageDetail["attachments"][number]>(
-    `select id, filename, content_type, size, read_status, text, content is not null as stored
+    `select id, filename, content_type, size, read_status, read_by, text, content is not null as stored
        from attachments where message_id = $1 order by created_at, filename`, [id]);
   const decisions = await db.query<MessageDetail["decisions"][number]>(
     `select d.id::text, d.created_at, d.action, d.type, d.urgency, d.note, coalesce(s.name, s.email) as staff

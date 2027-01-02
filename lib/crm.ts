@@ -82,6 +82,20 @@ function fromHubspot(o: { id: string; properties: Record<string, string | null> 
   return { id: o.id, name: name || null, email: p.email || null, phone: p.phone || null, address: p.address || null };
 }
 
+/**
+ * HubSpot refuses addresses it thinks are invalid (INVALID_EMAIL). The rest of the contact
+ * is still worth saving, so try once more without the email instead of retrying forever.
+ */
+async function withoutBadEmail<T>(f: ContactFields, write: (g: ContactFields) => Promise<T>): Promise<T> {
+  try {
+    return await write(f);
+  } catch (e) {
+    if (!f.email || !(e instanceof Error) || !e.message.includes("INVALID_EMAIL")) throw e;
+    console.warn("HubSpot refused an email address; saving the contact without it");
+    return write({ ...f, email: null });
+  }
+}
+
 /** HubSpot through a private app token with contact read and write access. */
 export function hubspotCrm(token: string): Crm {
   async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
@@ -131,13 +145,15 @@ export function hubspotCrm(token: string): Crm {
       return o ? fromHubspot(o) : null;
     },
     async createContact(f) {
-      const o = await call<{ id: string; properties: Record<string, string | null> }>(
-        "POST", "/crm/v3/objects/contacts", { properties: toProps(f) });
-      return fromHubspot(o);
+      const create = (g: ContactFields) => call<{ id: string; properties: Record<string, string | null> }>(
+        "POST", "/crm/v3/objects/contacts", { properties: toProps(g) });
+      return fromHubspot(await withoutBadEmail(f, create));
     },
     async updateContact(id, f) {
-      const props = toProps(f);
-      if (Object.keys(props).length) await call("PATCH", `/crm/v3/objects/contacts/${encodeURIComponent(id)}`, { properties: props });
+      await withoutBadEmail(f, async (g) => {
+        const props = toProps(g);
+        if (Object.keys(props).length) await call("PATCH", `/crm/v3/objects/contacts/${encodeURIComponent(id)}`, { properties: props });
+      });
     },
     async createNote(contactId, body, at) {
       const o = await call<{ id: string }>("POST", "/crm/v3/objects/notes", {

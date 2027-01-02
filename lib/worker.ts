@@ -1,4 +1,4 @@
-import type { LabelProvider } from "./ai/provider.ts";
+import type { LabelProvider, TextReader } from "./ai/provider.ts";
 import { attachmentBlock, hasUnreadable, storeAttachments, storedAttachments, type AttachmentMeta } from "./attachments.ts";
 import { addIdentity, customerHistory, matchCustomer, normalizePhone, type CustomerMatch } from "./customers.ts";
 import type { Db } from "./db-types.ts";
@@ -88,7 +88,7 @@ async function saveLabel(db: Db, messageId: string, d: Decision, given: Prepared
   await db.query(
     `insert into labels (message_id, type, urgency, reason, safety, review, ai_type, ai_urgency,
        contact_name, contact_email, contact_phone, contact_address, problem, prompt_version, model, error, needs_review)
-     values ($1, $2, $3, $4, $5::jsonb, $6::text[], $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)`,
+     values ($1, $2, $3, $4, $5::text::jsonb, $6::text[], $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)`,
     [
       messageId, d.type, d.urgency, d.reason, JSON.stringify(d.safety), d.review,
       d.ai?.type ?? null, d.ai?.urgency ?? null,
@@ -142,7 +142,7 @@ const retry = (db: Db, id: string, attempts: number, error: string) =>
 
 export type JobOutcome = "labeled" | "retrying" | "set_aside";
 
-async function runOne(db: Db, provider: LabelProvider | null, inbox: EmailInbox | null, job: Claimed): Promise<JobOutcome> {
+async function runOne(db: Db, provider: LabelProvider | null, inbox: EmailInbox | null, reader: TextReader | null, job: Claimed): Promise<JobOutcome> {
   const [m] = await db.query<StoredMessage>(
     `select source, raw_body, customer_id, customer_match from messages where id = $1`, [job.message_id]);
   let prepared: Prepared;
@@ -161,7 +161,7 @@ async function runOne(db: Db, provider: LabelProvider | null, inbox: EmailInbox 
   let unreadable = false;
   if (prepared.email?.attachments.length) {
     const download = inbox ? (id: string, a: string) => inbox.download(id, a) : null;
-    await storeAttachments(db, job.message_id, prepared.email.id, prepared.email.attachments, download);
+    await storeAttachments(db, job.message_id, prepared.email.id, prepared.email.attachments, download, reader);
     const files = await storedAttachments(db, job.message_id);
     attachment = attachmentBlock(files);
     unreadable = hasUnreadable(files);
@@ -197,14 +197,14 @@ async function runOne(db: Db, provider: LabelProvider | null, inbox: EmailInbox 
 export async function runJobs(
   db: Db,
   provider: LabelProvider | null,
-  opts: { limit?: number; messageId?: string; inbox?: EmailInbox | null } = {},
+  opts: { limit?: number; messageId?: string; inbox?: EmailInbox | null; reader?: TextReader | null } = {},
 ): Promise<Record<JobOutcome, number>> {
   const counts: Record<JobOutcome, number> = { labeled: 0, retrying: 0, set_aside: 0 };
   for (let i = 0; i < (opts.limit ?? 10); i++) {
     const job = await claim(db, opts.messageId);
     if (!job) break;
     try {
-      counts[await runOne(db, provider, opts.inbox ?? null, job)]++;
+      counts[await runOne(db, provider, opts.inbox ?? null, opts.reader ?? null, job)]++;
     } catch (e) {
       // A database or download error mid-job: try again later, and set it aside after MAX_ATTEMPTS.
       const error = e instanceof Error ? e.message : String(e);

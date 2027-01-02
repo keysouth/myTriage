@@ -1,5 +1,5 @@
 import { after, NextResponse } from "next/server";
-import { labelProvider } from "@/lib/ai";
+import { labelProvider, textReader } from "@/lib/ai";
 import { db } from "@/lib/db";
 import { receiveEmailWebhook } from "@/lib/email-intake";
 import { resendInbox, resendVerifier } from "@/lib/resend";
@@ -18,7 +18,7 @@ export async function POST(req: Request) {
     const id = result.saved.id;
     // Same as the form: label right after replying; /api/jobs/run is the backstop.
     after(() =>
-      runJobs(db(), labelProvider(), { messageId: id, limit: 1, inbox })
+      runJobs(db(), labelProvider(), { messageId: id, limit: 1, inbox, reader: textReader() })
         // Then Slack and the CRM (Req5-R1: #urgent within two minutes).
         .then(() => runDeliveries(db(), connectorsFromEnv(), { messageId: id }))
         .catch((e) => console.error("processing after intake failed", e)),

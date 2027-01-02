@@ -7,12 +7,13 @@ export const dynamic = "force-dynamic";
 export default async function VerifyPage({ searchParams }: { searchParams: Promise<{ token?: string }> }) {
   const { token } = await searchParams;
   return (
-    <>
-      <h1>Sign in to myTriage</h1>
+    <div className="signin">
+      <h1>Sign in</h1>
+      <p className="small">Continue to the Quillmoor request triage screens.</p>
       <form action={signIn}>
         <input type="hidden" name="token" value={token ?? ""} />
-        <button>Continue</button>
+        <button className="btn primary block">Continue</button>
       </form>
-    </>
+    </div>
   );
 }

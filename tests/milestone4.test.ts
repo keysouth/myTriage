@@ -5,7 +5,7 @@ import { checkAlerts, sendAlert } from "@/lib/alerts";
 import { invite } from "@/lib/auth";
 import { deliverSoon, runDeliveries, type Connectors } from "@/lib/deliveries";
 import { saveAndQueue } from "@/lib/intake";
-import { reviewQueue } from "@/lib/review";
+import { closeEarlier, decide, decisionLog, earlierWaiting, reviewQueue } from "@/lib/review";
 import type { Chat } from "@/lib/slack";
 import { runJobs } from "@/lib/worker";
 import { testDb } from "./helpers";
@@ -226,5 +226,38 @@ describe("keep labeling when the AI is down (Req2-R8)", () => {
     await runDeliveries(db, c);
     expect(slack.posts.filter((p) => p.channel === "#urgent")).toHaveLength(1);
     expect(slack.posts[0].text).toContain("*Unreviewed*");
+  });
+});
+
+describe("closing a customer's earlier messages with a later one (decision 2027-01-01)", () => {
+  it("offers the earlier waiting messages, safety-rule ones flagged, and closes the ticked ones with their own labels", async () => {
+    process.env.SHADOW_MODE = "on";
+    const db = await testDb();
+    const maya = await invite(db, "maya@quillmoor.test", "manager", "Maya");
+    const email = "priya@example.com";
+    const first = await arrive(db, ai("Repair", "Non-urgent"), "The AC isn't cooling.", email);
+    const gas = await arrive(db, ai("Repair", "Urgent"), "Also I smell gas by the furnace.", email);
+    const unlabeled = await arrive(db, null, "Hello?", email);
+    const other = await arrive(db, ai(), "Someone else's tap drips.");
+    const later = await arrive(db, ai("Complaint", "Urgent"), "The AC still isn't cooling after your visit.", email);
+
+    const offered = await earlierWaiting(db, later);
+    expect(offered.map((e) => [e.id, e.type, e.safety])).toEqual([[first, "Repair", false], [gas, "Repair", true]]);
+    expect(await earlierWaiting(db, first)).toEqual([]);
+
+    await decide(db, { messageId: later, staffId: maya.id, action: "correct", type: "Repair", urgency: "Urgent", note: null });
+    // Only offered ids are closed: not the unlabeled one, nor another customer's.
+    expect(await closeEarlier(db, { messageId: later, ids: [first, unlabeled, other], staffId: maya.id })).toEqual([first]);
+
+    const log = await decisionLog(db);
+    const closed = log.find((e) => e.message_id === first)!;
+    expect(closed).toMatchObject({ action: "approve", type: "Repair", urgency: "Non-urgent", note: `Closed with message #${later.slice(0, 8)}` });
+    const waiting = (await reviewQueue(db)).map((q) => q.id);
+    expect(waiting).toContain(gas);
+    expect(waiting).toContain(unlabeled);
+    expect(waiting).not.toContain(first);
+    expect(waiting).not.toContain(later);
+    // Closing twice does nothing more.
+    expect(await closeEarlier(db, { messageId: later, ids: [first], staffId: maya.id })).toEqual([]);
   });
 });

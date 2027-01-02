@@ -8,7 +8,7 @@ import { endSession, requestLoginLink, signInWithToken } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { connectorsFromEnv, deliverSoon, pickCrmContact, resolveConflict } from "@/lib/deliveries";
 import { sendLoginLink } from "@/lib/mailer";
-import { decide } from "@/lib/review";
+import { closeEarlier, decide } from "@/lib/review";
 import { appUrl, requireManager, SESSION_COOKIE, sessionId, setSessionCookie } from "@/lib/session";
 
 // Server actions can be called directly with a POST, so each one checks who is asking.
@@ -39,7 +39,7 @@ export async function signOut() {
   redirect("/login");
 }
 
-export async function recordDecision(_prev: unknown, form: FormData): Promise<{ error?: string; done?: boolean }> {
+export async function recordDecision(_prev: unknown, form: FormData): Promise<{ error?: string; done?: boolean; closed?: number }> {
   const staff = await requireManager().catch(() => null);
   if (!staff) return { error: "Only the office manager can approve or correct." };
   const messageId = String(form.get("messageId") ?? "");
@@ -56,7 +56,18 @@ export async function recordDecision(_prev: unknown, form: FormData): Promise<{ 
     return { error: e instanceof Error ? e.message : "Couldn't save" };
   }
   sendOn(messageId);
-  return { done: true };
+  // The ticked earlier messages from the same customer, each approved with its own label.
+  const ids = form.getAll("close").map(String).slice(0, 50);
+  let closed: string[] = [];
+  if (ids.length) {
+    try {
+      closed = await closeEarlier(db(), { messageId, ids, staffId: staff.id });
+    } catch (e) {
+      return { done: true, error: `Saved, but the earlier messages couldn't all be closed: ${e instanceof Error ? e.message : e}` };
+    }
+    closed.forEach(sendOn);
+  }
+  return { done: true, closed: closed.length };
 }
 
 /** Req6-R4: after a decision, send the message on to Slack and the CRM without making the manager wait. */

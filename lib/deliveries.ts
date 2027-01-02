@@ -73,7 +73,7 @@ interface State {
     type: string | null; urgency: string; reason: string; safety: SafetyHit[]; needs_review: boolean;
     contact_name: string | null; contact_email: string | null; contact_phone: string | null; contact_address: string | null; problem: string | null;
   } | null;
-  decision: { action: "approve" | "correct"; type: string | null; urgency: string; staff: string; created_at: Date } | null;
+  decision: { action: "approve" | "correct"; type: string | null; urgency: string; staff: string; note: string | null; created_at: Date } | null;
 }
 
 async function loadState(db: Db, messageId: string): Promise<State> {
@@ -84,7 +84,7 @@ async function loadState(db: Db, messageId: string): Promise<State> {
     `select type, urgency, reason, safety, needs_review, contact_name, contact_email, contact_phone, contact_address, problem
        from labels where message_id = $1 order by created_at desc, id desc limit 1`, [messageId]);
   const [decision] = await db.query<NonNullable<State["decision"]>>(
-    `select d.action, d.type, d.urgency, coalesce(s.name, s.email) as staff, d.created_at
+    `select d.action, d.type, d.urgency, coalesce(s.name, s.email) as staff, d.note, d.created_at
        from decisions d join staff s on s.id = d.staff_id
       where d.message_id = $1 order by d.created_at desc, d.id desc limit 1`, [messageId]);
   return {
@@ -119,7 +119,7 @@ async function slackStep(db: Db, c: Connectors, row: Row, s: State): Promise<Ste
   if (!c.slack) return { status: "skipped", note: "Slack is not set up" };
 
   const text = renderPost({
-    type: f.type, urgency: f.urgency, reason: s.label.reason,
+    type: f.type, urgency: f.urgency, reason: whyLine(s),
     name: s.label.contact_name, town: townOf(s.label.contact_address),
     link: `${c.appUrl}/messages/${s.messageId}`,
     review: s.decision ? { by: s.decision.staff, action: s.decision.action } : null,
@@ -139,13 +139,25 @@ async function slackStep(db: Db, c: Connectors, row: Row, s: State): Promise<Ste
 
 const escHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
+/**
+ * The "why" line for a post or note. After a correction the AI's reason argues for the
+ * label staff rejected, so it is replaced by what was changed (and the staff note, if any).
+ */
+export function whyLine(s: State): string {
+  const l = s.label!;
+  const d = s.decision;
+  if (!d || d.action !== "correct") return l.reason;
+  const was = `${l.type ?? "Unlabeled"} · ${l.urgency}`;
+  return `Corrected by ${d.staff} from ${was}.` + (d.note ? ` Note: ${d.note}` : "");
+}
+
 /** Req4-R2: the note on the contact's timeline. */
 export function noteBody(s: State, appUrl: string): string {
   const f = final(s);
   const l = s.label!;
   const lines = [
     `<strong>myTriage: ${escHtml(f.type ?? "Unlabeled")}, ${escHtml(f.urgency)}</strong>`,
-    `Reason: ${escHtml(l.reason)}`,
+    `${s.decision?.action === "correct" ? "" : "Reason: "}${escHtml(whyLine(s))}`,
     l.problem ? `Summary: ${escHtml(l.problem)}` : "",
     `Received by ${s.source} on ${s.receivedAt.toISOString().slice(0, 16).replace("T", " ")} UTC`,
     s.decision

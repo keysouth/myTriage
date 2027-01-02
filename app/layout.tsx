@@ -15,7 +15,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const queued = staff ? await queueCount(db()) : 0;
   return (
     <html lang="en">
-      <body>
+      <body suppressHydrationWarning>
         <header className="topbar">
           <div className="topbar-inner">
             <Link href={staff ? "/review" : "/login"} className="brand">

@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { db } from "@/lib/db";
 import { deliveryDetail } from "@/lib/deliveries";
-import type { MessageDetail } from "@/lib/review";
+import { earlierWaiting, type MessageDetail } from "@/lib/review";
 import { prepare } from "@/lib/worker";
 import { chooseCrmContact, resolveCrmConflict } from "../../actions";
 import { Card, fmt, LabelBadge, REASON, short } from "../../ui";
@@ -28,6 +28,7 @@ export default async function MessageView({ d, manager, reasons, nextHref }: {
   const latest = labels[0];
   const decided = decisions[0];
   const sent = await deliveryDetail(db(), m.id);
+  const earlier = manager && !decided ? await earlierWaiting(db(), m.id) : [];
   let readable: ReturnType<typeof prepare> | null = null;
   try { readable = prepare(m); } catch { /* shown raw below */ }
 
@@ -67,7 +68,7 @@ export default async function MessageView({ d, manager, reasons, nextHref }: {
                 {a.stored ? <a href={`/messages/${m.id}/attachments/${a.id}`}>{a.filename ?? a.content_type}</a> : (a.filename ?? a.content_type)}
                 {" "}<span className="small">
                   {a.size ? `${Math.ceil(a.size / 1024)} KB · ` : ""}
-                  {a.read_status === "read" ? (a.read_by && a.read_by !== "code" ? `read by the AI (${a.read_by})` : "text read") : a.read_status.replace("_", " ")}
+                  {a.read_status === "read" ? (a.read_by && a.read_by !== "code" ? `read by the AI (${a.read_by})` : "text read") : unreadNote(a)}
                 </span>
               </span>
             ))}
@@ -200,6 +201,7 @@ export default async function MessageView({ d, manager, reasons, nextHref }: {
                 safety={safety.length > 0}
                 noCustomer={!m.customer_id}
                 nextHref={nextHref}
+                earlier={earlier.map((e) => ({ id: e.id, received: fmt(e.received_at), type: e.type, urgency: e.urgency, problem: e.problem, safety: e.safety }))}
               />
             ) : <p><b>View only.</b> The office manager approves and corrects labels.</p>}
           </div>
@@ -207,4 +209,10 @@ export default async function MessageView({ d, manager, reasons, nextHref }: {
       </div>
     </article>
   );
+}
+
+/** Why a file wasn't read, in plain words (a photo or scan the AI found no text in isn't "unsupported"). */
+function unreadNote(a: { read_status: string; content_type: string }) {
+  if (a.read_status === "no_text" || (a.read_status === "unsupported" && a.content_type.startsWith("image/"))) return "no readable text: please open it";
+  return { unsupported: "file type not read", too_large: "too large to read", failed: "couldn't be opened" }[a.read_status] ?? a.read_status;
 }

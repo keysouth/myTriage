@@ -19,6 +19,8 @@ interface Props {
   noCustomer: boolean;
   /** Where to go after deciding (the next item in the queue). */
   nextHref?: string;
+  /** The same customer's earlier messages still waiting, offered to close with this one. */
+  earlier?: { id: string; received: string; type: string | null; urgency: string; problem: string | null; safety: boolean }[];
 }
 
 /** Says what the decision will do, so nothing is sent on by surprise (Req6-R4, Req7-R5). */
@@ -40,7 +42,8 @@ export default function DecisionForm(p: Props) {
 
   useEffect(() => {
     if (!state.done) return;
-    if (p.nextHref) router.push(p.nextHref);
+    // The next item may be one of the messages just closed, so start the queue again.
+    if (p.nextHref) router.push(state.closed ? "/review" : p.nextHref);
     else router.refresh();
   }, [state, p.nextHref, router]);
 
@@ -72,10 +75,28 @@ export default function DecisionForm(p: Props) {
       </fieldset>
       <label className="lbl" htmlFor="note">Note <span className="small">(optional)</span></label>
       <textarea id="note" name="note" maxLength={1000} placeholder={changed ? "Why you changed it" : ""} />
+      {p.earlier?.length && !p.decided ? (
+        <fieldset className="earlier">
+          <legend>Also close earlier messages from this customer</legend>
+          <p className="small" style={{ marginTop: 0 }}>Ticked ones are approved with their own labels and logged as closed with this one.</p>
+          <div className="earlier-list">
+          {p.earlier.map((e) => (
+            <label key={e.id} className="earlier-row">
+              <input type="checkbox" name="close" value={e.id} defaultChecked={!e.safety} />
+              <span>
+                <b>{e.type} · {e.urgency}</b>{e.safety ? <span className="tag urgent" style={{ marginLeft: 6 }}>Safety rule: check it first</span> : null}
+                <br /><span className="small">{e.received}{e.problem ? ` · ${e.problem}` : ""}</span>
+                {e.urgency === "Urgent" && !e.safety ? <><br /><span className="small"><b>Posts to #urgent</b> when closed.</span></> : null}
+              </span>
+            </label>
+          ))}
+          </div>
+        </fieldset>
+      ) : null}
       <button className="btn primary block" disabled={disabled}>{pending ? "Saving…" : label}</button>
       {!disabled && type ? <p className="small" style={{ marginTop: 8 }}>{whatHappens(p, type, urgency)}</p> : null}
       {state.error ? <p className="msg-err">{state.error}</p> : null}
-      {state.done && !p.nextHref ? <p className="msg-ok">Saved and sent on.</p> : null}
+      {state.done && !p.nextHref ? <p className="msg-ok">Saved and sent on{state.closed ? `, with ${state.closed} earlier message${state.closed > 1 ? "s" : ""} closed` : ""}.</p> : null}
     </form>
   );
 }

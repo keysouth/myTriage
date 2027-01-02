@@ -151,3 +151,11 @@ legend { font-weight: 600; font-size: 14px; padding: 0; margin-bottom: 6px; }
   .page { padding: 0 16px; }
 }
 .table .tags { flex-wrap: nowrap; }
+
+/* Closing a customer's earlier waiting messages with the one being decided */
+.earlier { border: 1px solid var(--line, #d5dbe3); border-radius: 4px; padding: 10px 12px; margin: 12px 0; }
+.earlier legend { padding: 0 4px; font-weight: 600; font-size: 13px; }
+.earlier-row { display: flex; gap: 8px; align-items: flex-start; padding: 6px 0; border-top: 1px solid #eef1f5; font-size: 13px; cursor: pointer; }
+.earlier-row:first-of-type { border-top: 0; }
+.earlier-row input { margin-top: 3px; }
+.earlier-list { max-height: 240px; overflow-y: auto; }

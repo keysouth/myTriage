@@ -185,6 +185,23 @@ describe("Slack alerts (Req5, Req6-R2)", () => {
     expect(slack.posts[0].edits).toBe(1);
   });
 
+  it("a correction that stays urgent replaces the AI's reason in the post with what was changed", async () => {
+    process.env.SHADOW_MODE = "off";
+    const db = await testDb();
+    const { slack, c } = setup();
+    const maya = await invite(db, "maya@quillmoor.test", "manager", "Maya");
+    const id = await arrive(db, ai("Complaint", "Urgent"), "Tech came back but the AC is still not cooling.");
+    await runDeliveries(db, c);
+    expect(slack.posts[0].text).toContain("*Complaint*");
+    await decide(db, { messageId: id, staffId: maya.id, action: "correct", type: "Repair", urgency: "Urgent", note: "A repair visit, not a complaint" });
+    await runDeliveries(db, c);
+    expect(slack.posts).toHaveLength(1);
+    expect(slack.posts[0].edits).toBe(1);
+    expect(slack.posts[0].text).toContain("*Urgent* · *Repair*");
+    expect(slack.posts[0].text).toContain("Corrected by Maya from Complaint · Urgent. Note: A repair visit, not a complaint");
+    expect(slack.posts[0].text).not.toContain("Because");
+  });
+
   it("a correction to urgent posts to #urgent (Req7-R5)", async () => {
     process.env.SHADOW_MODE = "off";
     const db = await testDb();
@@ -301,7 +318,8 @@ describe("CRM records (Req4)", () => {
     const notes = [...crm.notes.values()];
     expect(notes).toHaveLength(1);
     expect(notes[0].body).toContain("myTriage: Complaint, Non-urgent");
-    expect(notes[0].body).toContain("Corrected by Maya");
+    expect(notes[0].body).toContain("Corrected by Maya from Repair · Non-urgent.");
+    expect(notes[0].body).not.toContain("Reason:");
   });
 
   it("in shadow mode, writes to the CRM only after the review decision (Req6-R4)", async () => {

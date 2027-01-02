@@ -148,6 +148,51 @@ export async function decide(db: Db, d: DecisionInput): Promise<void> {
   await queueDeliveries(db, d.messageId, ["slack", "crm"]);
 }
 
+export interface EarlierWaiting {
+  id: string;
+  received_at: Date;
+  type: string | null;
+  urgency: string;
+  problem: string | null;
+  /** A safety rule fired: starts unticked, so an emergency is never closed without a look. */
+  safety: boolean;
+}
+
+/**
+ * The same customer's earlier messages still waiting for a decision (decision 2027-01-01):
+ * deciding a later message can close them too, each approved with its own label.
+ * A message with no type yet can't be approved as it stands, so it isn't offered.
+ */
+export async function earlierWaiting(db: Db, messageId: string): Promise<EarlierWaiting[]> {
+  return db.query<EarlierWaiting>(
+    `with latest as (${LATEST})
+     select m.id, m.received_at, l.type, l.urgency, l.problem, jsonb_array_length(coalesce(l.safety, '[]'::jsonb)) > 0 as safety
+       from messages this
+       join messages m on m.customer_id = this.customer_id and m.id <> this.id and m.received_at < this.received_at
+       join latest l on l.message_id = m.id
+       join jobs j on j.message_id = m.id and j.kind = 'process'
+      where this.id = $1 and l.type is not null
+        and (l.needs_review or j.status = 'set_aside')
+        and not exists (select 1 from decisions d where d.message_id = m.id and d.label_id = l.id)
+      order by m.received_at`, [messageId]);
+}
+
+/**
+ * Approves the ticked earlier messages, each with its own label, logged as closed with the
+ * later one. Only messages earlierWaiting still offers are closed, so a stale or forged
+ * form can't close anything else. Returns the ids it closed.
+ */
+export async function closeEarlier(db: Db, d: { messageId: string; ids: string[]; staffId: string }): Promise<string[]> {
+  const offered = new Set((await earlierWaiting(db, d.messageId)).map((e) => e.id));
+  const closed: string[] = [];
+  for (const id of d.ids) {
+    if (!offered.has(id)) continue;
+    await decide(db, { messageId: id, staffId: d.staffId, action: "approve", type: null, urgency: "", note: `Closed with message #${d.messageId.slice(0, 8)}` });
+    closed.push(id);
+  }
+  return closed;
+}
+
 /** The label that counts: the latest decision if there is one, otherwise the latest label. */
 export async function finalLabel(db: Db, messageId: string): Promise<{ type: string | null; urgency: string; decided: boolean } | null> {
   const [d] = await db.query<{ type: string | null; urgency: string }>(

@@ -1,6 +1,8 @@
 # myTriage
 
-A request triage agent for Quillmoor Home Services, a made-up plumbing, heating and electrical company. All customers and messages are invented. See `project-brief.md` for the plan and the GitHub issues for the backlog.
+A request triage agent for Quillmoor Home Services, a made-up plumbing, heating and electrical company. All customers and messages are invented. See the GitHub issues for the backlog.
+
+**Setting it up:** [docs/SETUP.md](docs/SETUP.md) covers the accounts, keys, both Slack channels, shadow mode and switching the agent off. Also: [failure drill](docs/failure-drill.md), [cost per 1,000 messages](docs/cost.md), [demo script](docs/DEMO.md).
 
 ## Milestone 1: Foundation
 

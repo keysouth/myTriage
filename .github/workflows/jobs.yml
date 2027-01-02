@@ -1,0 +1,30 @@
+# Calls the app's backstop every 5 minutes: retries, set-aside and CRM alerts, and the
+# hourly self-test (Ops-R3, only if the app has SELF_TEST=on). Needs a repository
+# variable APP_URL (the deployed site, no trailing slash) and a repository secret
+# CRON_SECRET (the same value as the app's).
+# If the site is down this job fails, and GitHub emails the repository owner: that is
+# the alert for when the app itself has stopped.
+name: Run queued jobs
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Call /api/jobs/run
+        env:
+          APP_URL: ${{ vars.APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$APP_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "APP_URL or CRON_SECRET is not set yet: skipping."
+            exit 0
+          fi
+          curl --fail-with-body --silent --show-error --max-time 90 \
+            -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/jobs/run"

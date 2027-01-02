@@ -8,6 +8,8 @@ import { saveAndQueue } from "@/lib/intake";
 import { closeEarlier, decide, decisionLog, earlierWaiting, reviewQueue } from "@/lib/review";
 import type { Chat } from "@/lib/slack";
 import { runJobs } from "@/lib/worker";
+import { checkSelfTest, clearOldSelfTests, selfTestBody, selfTestDue, selfTestEnabled, sendSelfTest } from "@/lib/selftest";
+import { recentMessages } from "@/lib/intake";
 import { testDb } from "./helpers";
 
 type TestDb = Awaited<ReturnType<typeof testDb>>;
@@ -259,5 +261,84 @@ describe("closing a customer's earlier messages with a later one (decision 2027-
     expect(waiting).not.toContain(later);
     // Closing twice does nothing more.
     expect(await closeEarlier(db, { messageId: later, ids: [first], staffId: maya.id })).toEqual([]);
+  });
+});
+
+describe("hourly self-test (Ops-R3)", () => {
+  const selfTest = async (db: TestDb, provider: LabelProvider | null) => {
+    const { id } = await saveAndQueue(db, { source: "selftest", externalId: randomUUID(), rawBody: selfTestBody(), contentType: "application/json" });
+    await runJobs(db, provider, { messageId: id });
+    return id;
+  };
+
+  it("is labeled like any message but stays out of the queue, the message list, customers, Slack and the CRM", async () => {
+    process.env.SHADOW_MODE = "on";
+    const db = await testDb();
+    expect(await selfTestDue(db)).toBe(true);
+    const id = await selfTest(db, ai("Repair", "Urgent"));
+    expect(await selfTestDue(db)).toBe(false);
+    const [l] = await db.query<{ model: string; needs_review: boolean }>("select model, needs_review from labels where message_id = $1", [id]);
+    expect(l).toEqual({ model: "fake", needs_review: false });
+    expect(await db.query("select 1 from deliveries")).toHaveLength(0);
+    expect(await db.query("select 1 from customers")).toHaveLength(0);
+    expect(await reviewQueue(db)).toEqual([]);
+    expect(await recentMessages(db)).toEqual([]);
+  });
+
+  it("alerts once when a self-test isn't labeled by the AI within 10 minutes, and once when it passes again", async () => {
+    const db = await testDb();
+    const { c, slack } = setup();
+    const failed = await selfTest(db, down);
+    await checkSelfTest(db, c);
+    expect(slack.posts).toHaveLength(0);
+    await db.query("update messages set received_at = now() - interval '11 minutes' where id = $1", [failed]);
+    await checkSelfTest(db, c);
+    await checkSelfTest(db, c);
+    expect(slack.posts).toHaveLength(1);
+    expect(slack.posts[0].channel).toBe("#triage-alerts");
+    expect(slack.posts[0].text).toContain("Self-test failed");
+    expect(slack.posts[0].text).toContain("OpenAI 503");
+
+    // A set-aside self-test doesn't also get the set-aside alert.
+    for (let i = 0; i < 2; i++) { await db.query("update jobs set run_after = now()"); await runJobs(db, down, { messageId: failed }); }
+    await checkAlerts(db, c);
+    expect(slack.posts).toHaveLength(1);
+
+    await selfTest(db, ai());
+    await checkSelfTest(db, c);
+    await checkSelfTest(db, c);
+    expect(slack.posts).toHaveLength(2);
+    expect(slack.posts[1].text).toContain("Self-test passing again");
+  });
+
+  it("sends the test through the app's own form intake with the scheduler's secret", async () => {
+    const calls: { url: string; init: RequestInit }[] = [];
+    const fetcher = (async (url: string, init: RequestInit) => { calls.push({ url, init }); return new Response("{}", { status: 202 }); }) as unknown as typeof fetch;
+    await sendSelfTest("https://triage.test", "s3cret", fetcher);
+    expect(calls[0].url).toBe("https://triage.test/api/intake/form");
+    expect(calls[0].init.headers).toMatchObject({ authorization: "Bearer s3cret", "x-self-test": "1" });
+    const failing = (async () => new Response("{}", { status: 500 })) as unknown as typeof fetch;
+    await expect(sendSelfTest("https://triage.test", "s3cret", failing)).rejects.toThrow("500");
+  });
+
+  it("is off unless SELF_TEST=on, and old self-tests are cleared either way", async () => {
+    const before = process.env.SELF_TEST;
+    try {
+      delete process.env.SELF_TEST;
+      expect(selfTestEnabled()).toBe(false);
+      process.env.SELF_TEST = "off";
+      expect(selfTestEnabled()).toBe(false);
+      process.env.SELF_TEST = "on";
+      expect(selfTestEnabled()).toBe(true);
+    } finally {
+      if (before === undefined) delete process.env.SELF_TEST; else process.env.SELF_TEST = before;
+    }
+    const db = await testDb();
+    const old = await selfTest(db, ai());
+    const recent = await selfTest(db, ai());
+    await db.query("update messages set received_at = now() - interval '8 days' where id = $1", [old]);
+    await clearOldSelfTests(db);
+    const left = (await db.query<{ id: string }>("select id from messages")).map((r) => r.id);
+    expect(left).toEqual([recent]);
   });
 });

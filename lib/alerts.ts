@@ -4,7 +4,7 @@ import type { Db } from "./db-types.ts";
 import type { Connectors } from "./deliveries.ts";
 import { hidePhones, townOf } from "./slack.ts";
 
-export type AlertKind = "set_aside" | "crm_stuck" | "urgent_by_email" | "flood";
+export type AlertKind = "set_aside" | "crm_stuck" | "urgent_by_email" | "flood" | "selftest" | "selftest_ok";
 
 /** Who gets alert emails: ALERT_EMAIL (comma-separated) if set, otherwise every active manager. */
 async function recipients(db: Db): Promise<string[]> {
@@ -72,6 +72,8 @@ export async function checkAlerts(db: Db, c: Connectors): Promise<number> {
   const setAside = await db.query<{ message_id: string; last_error: string | null }>(
     `select j.message_id, j.last_error from jobs j
       where j.status = 'set_aside' and not exists (select 1 from alerts a where a.key = 'set_aside:' || j.message_id)
+        -- a set-aside self-test has its own alert (Ops-R3)
+        and not exists (select 1 from messages m where m.id = j.message_id and m.source = 'selftest')
       order by j.run_after limit 20`);
   for (const r of setAside) {
     if (await sendAlert(db, c, {

@@ -46,7 +46,7 @@ interface Prepared {
 
 /** Turns a saved message back into what the labeler needs. Throws if it can't. */
 export function prepare(m: Pick<StoredMessage, "source" | "raw_body">): Prepared {
-  if (m.source === "form") {
+  if (m.source === "form" || m.source === "selftest") {
     const f = formSubmission.parse(JSON.parse(m.raw_body));
     return {
       // Only the message text goes to the AI; the form's name, email and phone stay here.
@@ -96,8 +96,9 @@ async function tieCustomer(db: Db, messageId: string, m: StoredMessage, given: P
   return r;
 }
 
-async function saveLabel(db: Db, messageId: string, d: Decision, given: Prepared["given"]) {
-  const needsReview = d.review.length > 0 || shadowMode();
+async function saveLabel(db: Db, messageId: string, d: Decision, given: Prepared["given"], selfTest = false) {
+  // Ops-R3: a self-test is labeled like any message but never reviewed or sent on.
+  const needsReview = !selfTest && (d.review.length > 0 || shadowMode());
   await db.query(
     `insert into labels (message_id, type, urgency, reason, safety, review, ai_type, ai_urgency,
        contact_name, contact_email, contact_phone, contact_address, problem, prompt_version, model, error, needs_review)
@@ -112,6 +113,7 @@ async function saveLabel(db: Db, messageId: string, d: Decision, given: Prepared
   );
   // Req5, Req6-R2: an urgent label goes to Slack now (posted unreviewed only if a safety rule
   // fired). The CRM is written once nobody needs to look, or after the review decision.
+  if (selfTest) return;
   const targets: ("crm" | "slack")[] = [];
   if (d.urgency === "Urgent") targets.push("slack");
   if (!needsReview) targets.push("crm");
@@ -166,8 +168,10 @@ async function runOne(db: Db, provider: LabelProvider | null, inbox: EmailInbox 
     return "set_aside";
   }
 
+  // Ops-R3: a self-test is tied to no customer, so it stays out of the CRM and everyone's history.
+  const selfTest = m.source === "selftest";
   await linkThread(db, job.message_id, prepared.refs);
-  const customer = await tieCustomer(db, job.message_id, m, prepared.given);
+  const customer: { customerId: string | null; match: string | null } = selfTest ? { customerId: null, match: null } : await tieCustomer(db, job.message_id, m, prepared.given);
   const history = customer.customerId ? await customerHistory(db, customer.customerId, job.message_id) : [];
   // Req1-R8: past the hourly limit the AI isn't called (it protects the AI bill); the safety
   // rules still label the message, so an emergency in a flood is still urgent.
@@ -194,7 +198,7 @@ async function runOne(db: Db, provider: LabelProvider | null, inbox: EmailInbox 
   }
   const aiFailed = ai !== null && d.review.includes("ai_unavailable");
   // Save the safety-rules label on the first failure too, so an urgent message is never held back.
-  if (!aiFailed || job.attempts === 1) await saveLabel(db, job.message_id, d, prepared.given);
+  if (!aiFailed || job.attempts === 1) await saveLabel(db, job.message_id, d, prepared.given, selfTest);
 
   if (!aiFailed) {
     await finish(db, job.id, "done");

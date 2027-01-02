@@ -1,7 +1,7 @@
 import type { Db } from "./db-types";
 
 export interface IncomingMessage {
-  source: "form" | "email";
+  source: "form" | "email" | "selftest";
   externalId: string;
   rawBody: string;
   contentType: string | null;
@@ -68,6 +68,7 @@ export async function recentMessages(db: Db, limit = 50): Promise<MessageRow[]> 
        left join lateral (
          select * from labels where message_id = m.id order by created_at desc, id desc limit 1
        ) l on true
+      where m.source <> 'selftest'
       order by m.received_at desc
       limit $1`,
     [limit],

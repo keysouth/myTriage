@@ -56,7 +56,7 @@ export async function reviewQueue(db: Db): Promise<QueueItem[]> {
           not exists (select 1 from decisions d where d.message_id = m.id and (l.id is null or d.label_id = l.id)) as undecided,
           exists (select 1 from crm_conflicts k where k.message_id = m.id and k.resolution is null) as crm_conflict,
           exists (select 1 from deliveries dv where dv.message_id = m.id and dv.status = 'held') as crm_unclear) f
-      where ((l.needs_review or j.status = 'set_aside') and f.undecided) or f.crm_conflict or f.crm_unclear
+      where m.source <> 'selftest' and (((l.needs_review or j.status = 'set_aside') and f.undecided) or f.crm_conflict or f.crm_unclear)
       order by (l.urgency = 'Urgent') desc nulls last, m.received_at asc`,
   );
   return rows.map(({ needs_review, undecided, crm_conflict, crm_unclear, ...r }) => {
